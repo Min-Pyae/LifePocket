@@ -32,8 +32,10 @@ enum LPArea: String, CaseIterable, Identifiable {
     case life
     case journal
     case notes
+    case reading
     case money
     case health
+    case mental
 
     var id: String { rawValue }
 
@@ -44,8 +46,10 @@ enum LPArea: String, CaseIterable, Identifiable {
         case .habits: LPColor.habits
         case .journal: LPColor.coral
         case .notes: LPColor.notes
+        case .reading: LPColor.habits
         case .money: LPColor.money
         case .health: LPColor.health
+        case .mental: LPColor.coral
         }
     }
 
@@ -58,8 +62,10 @@ enum LPArea: String, CaseIterable, Identifiable {
         case .life: "Life"
         case .journal: "Journal"
         case .notes: "Notes"
+        case .reading: "Reading List"
         case .money: "Finance"
         case .health: "Health"
+        case .mental: "Mental"
         }
     }
 }

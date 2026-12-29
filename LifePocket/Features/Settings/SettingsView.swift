@@ -99,6 +99,7 @@ enum PreferencesStorageKey {
     static let currencyCode = "lp.finance.currencyCode"
     static let hapticsEnabled = "lp.general.hapticsEnabled"
     static let appearanceMode = "lp.general.appearanceMode"
+    static let meditationMinutes = "lp.mental.meditationMinutes"
 }
 
 #Preview {

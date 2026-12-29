@@ -29,6 +29,18 @@ enum SampleData {
         context.insert(Note(title: "Ideas", body: "Ship small wins every day.", pinned: true))
         context.insert(JournalEntry(title: "A calm start", body: "Went for a walk before work and felt much clearer.", mood: .good))
 
+        let dune = Book(title: "Dune", author: "Frank Herbert", genre: "Sci-Fi", totalPages: 412, coverIndex: 4)
+        dune.updateProgress(to: 180)
+        context.insert(dune)
+        let circe = Book(title: "Circe", author: "Madeline Miller", genre: "Fantasy", totalPages: 393, coverIndex: 0)
+        circe.updateProgress(to: 90)
+        context.insert(circe)
+        context.insert(Book(title: "Educated", author: "Tara Westover", genre: "Biography", totalPages: 334, coverIndex: 1))
+        let finished = Book(title: "Atomic Habits", author: "James Clear", genre: "Self-Help", totalPages: 320, coverIndex: 3)
+        finished.status = .finished
+        finished.rating = 5
+        context.insert(finished)
+
         context.insert(FinanceEntry(title: "Coffee", amount: 5.50, kind: .expense, category: "Food"))
         context.insert(FinanceEntry(title: "Paycheck", amount: 1200, kind: .income, category: "Salary"))
 

@@ -10,12 +10,14 @@ enum LifePocketSchema {
     static let models: [any PersistentModel.Type] = [
         Note.self,
         JournalEntry.self,
+        Book.self,
         TodoItem.self,
         Habit.self,
         HabitLog.self,
         FinanceEntry.self,
         HealthMetric.self,
         FocusSession.self,
+        MeditationSession.self,
     ]
 
     static func makeContainer() throws -> ModelContainer {

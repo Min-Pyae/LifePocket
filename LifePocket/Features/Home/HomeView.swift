@@ -12,10 +12,17 @@ struct HomeView: View {
     @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
     @Query(sort: \FocusSession.startedAt, order: .reverse) private var focusSessions: [FocusSession]
+    @Query(sort: \MeditationSession.startedAt, order: .reverse) private var meditationSessions: [MeditationSession]
     @Query(sort: \FinanceEntry.date, order: .reverse) private var finance: [FinanceEntry]
 
     private var summary: DaySummary {
-        DaySummary.make(todos: todos, habits: habits, focusSessions: focusSessions, finance: finance)
+        DaySummary.make(
+            todos: todos,
+            habits: habits,
+            focusSessions: focusSessions,
+            meditationSessions: meditationSessions,
+            finance: finance
+        )
     }
 
     var body: some View {
@@ -28,7 +35,7 @@ struct HomeView: View {
                         .lpStaggeredAppear(index: 1)
                     winCards
                     quickWins
-                        .lpStaggeredAppear(index: 6)
+                        .lpStaggeredAppear(index: 7)
                 }
                 .padding()
                 .animation(LPMotion.spring, value: summary.winScore)
@@ -105,18 +112,25 @@ struct HomeView: View {
             }
             HStack(spacing: 12) {
                 StatChip(
+                    title: "Mental",
+                    durationMinutes: summary.meditationMinutes,
+                    symbol: "brain.head.profile",
+                    tint: LPColor.coral,
+                    staggerIndex: 4
+                )
+                StatChip(
                     title: "Tasks",
                     textValue: "\(summary.todosDone)/\(max(summary.todosTotal, 1))",
                     symbol: "checkmark.circle.fill",
                     tint: LPColor.tasks,
-                    staggerIndex: 4
+                    staggerIndex: 5
                 )
                 StatChip(
                     title: "Habits",
                     textValue: "\(summary.habitsDone)/\(max(summary.habitsTotal, 1))",
                     symbol: "flame.fill",
                     tint: LPColor.habits,
-                    staggerIndex: 5
+                    staggerIndex: 6
                 )
             }
         }

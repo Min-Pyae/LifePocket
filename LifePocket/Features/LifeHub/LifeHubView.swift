@@ -35,7 +35,16 @@ struct LifeHubView: View {
                 }
 
                 Section {
-                    hubLink(index: 2, destination: FinanceView()) {
+                    hubLink(index: 2, destination: ReadingListView()) {
+                        HubRow(
+                            area: .reading,
+                            title: "Reading List",
+                            subtitle: "Books, progress, and yearly goals",
+                            symbol: "books.vertical"
+                        )
+                    }
+
+                    hubLink(index: 3, destination: FinanceView()) {
                         HubRow(
                             area: .money,
                             title: "Finance",
@@ -44,7 +53,7 @@ struct LifeHubView: View {
                         )
                     }
 
-                    hubLink(index: 3, destination: HealthView()) {
+                    hubLink(index: 4, destination: HealthView()) {
                         HubRow(
                             area: .health,
                             title: "Health",
@@ -52,12 +61,21 @@ struct LifeHubView: View {
                             symbol: "heart.text.square"
                         )
                     }
+
+                    hubLink(index: 5, destination: MentalView()) {
+                        HubRow(
+                            area: .mental,
+                            title: "Mental",
+                            subtitle: "Meditation timer and calm streaks",
+                            symbol: "brain.head.profile"
+                        )
+                    }
                 } header: {
                     Text("Balance")
                 }
 
                 Section {
-                    hubLink(index: 4, destination: SettingsView(engine: pomodoro)) {
+                    hubLink(index: 6, destination: SettingsView(engine: pomodoro)) {
                         HubRow(
                             area: .home,
                             title: "Settings",
