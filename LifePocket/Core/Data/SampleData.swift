@@ -1,0 +1,35 @@
+//
+//  SampleData.swift
+//  LifePocket
+//
+
+import Foundation
+import SwiftData
+
+enum SampleData {
+    static func seed(into context: ModelContext) {
+        let habits = [
+            Habit(name: "Morning stretch", symbol: "figure.flexibility", colorName: "violet", sortOrder: 0),
+            Habit(name: "Read 10 pages", symbol: "book.fill", colorName: "teal", sortOrder: 1),
+            Habit(name: "No phone after 10pm", symbol: "moon.stars.fill", colorName: "coral", sortOrder: 2),
+        ]
+        habits.forEach { context.insert($0) }
+        habits[0].toggle(on: Date())
+
+        context.insert(TodoItem(title: "Plan the week", priority: .high))
+        context.insert(TodoItem(title: "Reply to messages", priority: .medium, dueDate: Date()))
+
+        let done = TodoItem(title: "Water the plants", priority: .low)
+        done.isCompleted = true
+        done.completedAt = Date()
+        context.insert(done)
+
+        context.insert(Note(title: "Ideas", body: "Ship small wins every day.", pinned: true))
+
+        context.insert(FinanceEntry(title: "Coffee", amount: 5.50, kind: .expense, category: "Food"))
+        context.insert(FinanceEntry(title: "Paycheck", amount: 1200, kind: .income, category: "Salary"))
+
+        context.insert(HealthMetric(kind: .water, value: 6))
+        context.insert(HealthMetric(kind: .mood, value: 4))
+    }
+}

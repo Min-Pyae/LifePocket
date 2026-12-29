@@ -1,0 +1,193 @@
+//
+//  LPTheme.swift
+//  LifePocket
+//
+
+import SwiftUI
+
+// MARK: - Palette (asset catalog, light + dark)
+
+enum LPColor {
+    static let brand = Color("LPBrandTeal")
+    static let coral = Color("LPBrandCoral")
+    static let background = Color("LPBackground")
+    static let card = Color("LPCard")
+    static let cardStroke = Color("LPCardStroke")
+    static let textPrimary = Color("LPTextPrimary")
+    static let textSecondary = Color("LPTextSecondary")
+
+    static let habits = Color("LPAccentHabits")
+    static let money = Color("LPAccentMoney")
+    static let health = Color("LPAccentHealth")
+    static let tasks = Color("LPAccentTasks")
+    static let notes = Color("LPAccentNotes")
+}
+
+/// Feature areas — each tab / module gets a recognizable accent.
+enum LPArea: String, CaseIterable, Identifiable {
+    case home
+    case tasks
+    case habits
+    case focus
+    case life
+    case notes
+    case money
+    case health
+
+    var id: String { rawValue }
+
+    var accent: Color {
+        switch self {
+        case .home, .focus, .life: LPColor.brand
+        case .tasks: LPColor.tasks
+        case .habits: LPColor.habits
+        case .notes: LPColor.notes
+        case .money: LPColor.money
+        case .health: LPColor.health
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .home: "Home"
+        case .tasks: "Tasks"
+        case .habits: "Habits"
+        case .focus: "Focus"
+        case .life: "Life"
+        case .notes: "Notes"
+        case .money: "Finance"
+        case .health: "Health"
+        }
+    }
+}
+
+enum LPTheme {
+    static let cornerRadius: CGFloat = 14
+    static let cardPadding: CGFloat = 16
+
+    /// User-selectable swatches when creating habits (maps to brand palette).
+    static let habitPalette = ["violet", "money", "rose", "teal", "coral", "tasks"]
+
+    static func habitColor(_ name: String) -> Color {
+        switch name {
+        case "violet", "purple": LPColor.habits
+        case "money", "mint", "green": LPColor.money
+        case "rose", "pink": LPColor.health
+        case "teal", "indigo", "brand": LPColor.brand
+        case "coral", "orange": LPColor.coral
+        case "tasks": LPColor.tasks
+        default: LPColor.habits
+        }
+    }
+
+    static func habitDisplayName(_ name: String) -> String {
+        switch name {
+        case "violet": "Violet"
+        case "money": "Green"
+        case "rose": "Rose"
+        case "teal": "Teal"
+        case "coral": "Coral"
+        case "tasks": "Slate"
+        default: name.capitalized
+        }
+    }
+}
+
+// MARK: - View modifiers
+
+struct LPCardStyle: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .padding(LPTheme.cardPadding)
+            .background(LPColor.card, in: RoundedRectangle(cornerRadius: LPTheme.cornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: LPTheme.cornerRadius, style: .continuous)
+                    .strokeBorder(LPColor.cardStroke, lineWidth: 1)
+            }
+            .shadow(
+                color: Color.black.opacity(colorScheme == .light ? 0.06 : 0),
+                radius: 10,
+                x: 0,
+                y: 4
+            )
+    }
+}
+
+struct LPScreenBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(LPColor.background)
+            .foregroundStyle(LPColor.textPrimary)
+    }
+}
+
+struct LPAreaAccent: ViewModifier {
+    let area: LPArea
+
+    func body(content: Content) -> some View {
+        content
+            .tint(area.accent)
+    }
+}
+
+extension View {
+    func lpCard() -> some View {
+        modifier(LPCardStyle())
+    }
+
+    func lpScreenBackground() -> some View {
+        modifier(LPScreenBackground())
+    }
+
+    func lpAreaAccent(_ area: LPArea) -> some View {
+        modifier(LPAreaAccent(area: area))
+    }
+
+    /// Lists and grouped surfaces that should match the warm/dark app background.
+    func lpListSurface() -> some View {
+        scrollContentBackground(.hidden)
+            .background(LPColor.background)
+    }
+}
+
+// MARK: - Shared UI
+
+struct LPEmptyState: View {
+    let symbol: String
+    let title: String
+    let message: String
+    var area: LPArea = .home
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(title, systemImage: symbol)
+                .foregroundStyle(area.accent)
+        } description: {
+            Text(message)
+                .foregroundStyle(LPColor.textSecondary)
+        }
+    }
+}
+
+struct LPAreaHeader: View {
+    let area: LPArea
+    let subtitle: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(area.accent)
+                .frame(width: 4, height: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(area.title)
+                    .font(.headline)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(LPColor.textSecondary)
+            }
+            Spacer()
+        }
+    }
+}

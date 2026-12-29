@@ -6,12 +6,30 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct LifePocketApp: App {
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
+    private let container: ModelContainer
+
+    init() {
+        LPAppearance.configure()
+        do {
+            container = try LifePocketSchema.makeContainer()
+        } catch {
+            fatalError("Could not initialize storage: \(error)")
         }
     }
+
+    var body: some Scene {
+        WindowGroup {
+            MainTabView()
+        }
+        .modelContainer(container)
+    }
+}
+
+#Preview {
+    MainTabView()
+        .modelContainer(LifePocketSchema.previewContainer)
 }
