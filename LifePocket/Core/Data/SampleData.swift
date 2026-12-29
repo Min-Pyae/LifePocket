@@ -17,7 +17,9 @@ enum SampleData {
         habits[0].toggle(on: Date())
 
         context.insert(TodoItem(title: "Plan the week", priority: .high))
-        context.insert(TodoItem(title: "Reply to messages", priority: .medium, dueDate: Date()))
+        let started = TodoItem(title: "Reply to messages", priority: .medium, dueDate: Date())
+        started.status = .inProgress
+        context.insert(started)
 
         let done = TodoItem(title: "Water the plants", priority: .low)
         done.isCompleted = true

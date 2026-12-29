@@ -75,7 +75,7 @@ struct NotesView: View {
         }
         .lpScreenBackground()
         .navigationTitle("Notes")
-        .toolbarBackground(LPColor.background, for: .navigationBar)
+        .lpSkyNavigationBar()
         .searchable(text: $search, prompt: "Search notes")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

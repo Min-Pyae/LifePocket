@@ -62,7 +62,7 @@ struct HealthView: View {
         .lpListSurface()
         .lpScreenBackground()
         .navigationTitle("Health")
-        .toolbarBackground(LPColor.background, for: .navigationBar)
+        .lpSkyNavigationBar()
         .sheet(item: $sheetKind) { kind in
             HealthLogSheet(kind: kind)
         }

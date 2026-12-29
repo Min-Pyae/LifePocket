@@ -34,9 +34,9 @@ struct HomeView: View {
                 .animation(LPMotion.spring, value: summary.winScore)
             }
             .lpScreenBackground()
-            .navigationTitle("LifePocket")
+            .navigationTitle("Life Pocket")
             .navigationBarTitleDisplayMode(.large)
-            .toolbarBackground(LPColor.background, for: .navigationBar)
+            .lpSkyNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {

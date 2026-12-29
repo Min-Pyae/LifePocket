@@ -52,7 +52,7 @@ struct CurrencyPickerView: View {
         .navigationTitle("Currency")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Search currency or country")
-        .toolbarBackground(LPColor.background, for: .navigationBar)
+        .lpSkyNavigationBar()
         .lpAreaAccent(.money)
     }
 }

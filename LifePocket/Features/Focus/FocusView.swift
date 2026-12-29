@@ -27,7 +27,7 @@ struct FocusView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .lpScreenBackground()
             .navigationTitle("Focus")
-            .toolbarBackground(LPColor.background, for: .navigationBar)
+            .lpSkyNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

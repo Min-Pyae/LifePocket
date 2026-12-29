@@ -9,7 +9,7 @@ struct SettingsView: View {
     @Bindable var engine: PomodoroEngine
     @AppStorage(PreferencesStorageKey.currencyCode) private var currencyCode = PreferencesStore.defaultCurrencyCode
     @AppStorage(PreferencesStorageKey.hapticsEnabled) private var hapticsEnabled = true
-    @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceMode = LPAppearanceMode.system
+    @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceModeRaw = LPAppearanceMode.system.rawValue
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -17,8 +17,15 @@ struct SettingsView: View {
 
     var body: some View {
         List {
-            FocusTimerSettingsForm(engine: engine)
-                .listRowBackground(LPColor.card)
+            Section {
+                FocusTimerSettingsContent(engine: engine)
+                    .listRowBackground(LPColor.card)
+            } header: {
+                Text("Focus timer")
+            } footer: {
+                Text("Changes apply the next time you reset or start a session.")
+                    .foregroundStyle(LPColor.textSecondary)
+            }
 
             Section {
                 NavigationLink {
@@ -41,9 +48,9 @@ struct SettingsView: View {
             }
 
             Section {
-                Picker("Appearance", selection: $appearanceMode) {
+                Picker("Appearance", selection: $appearanceModeRaw) {
                     ForEach(LPAppearanceMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
+                        Text(mode.title).tag(mode.rawValue)
                     }
                 }
                 .pickerStyle(.menu)
@@ -55,7 +62,7 @@ struct SettingsView: View {
             } header: {
                 Text("General")
             } footer: {
-                Text("Light taps when you complete tasks and habits.")
+                Text("Light haptics when you complete tasks and habits.")
                     .foregroundStyle(LPColor.textSecondary)
             }
 
@@ -82,10 +89,9 @@ struct SettingsView: View {
         .lpScreenBackground()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(LPColor.background, for: .navigationBar)
+        .lpSkyNavigationBar()
         .lpAreaAccent(.home)
     }
-
 }
 
 /// Keys shared with `@AppStorage` (must match `PreferencesStore` values).

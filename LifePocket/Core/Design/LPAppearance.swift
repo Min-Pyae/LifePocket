@@ -54,7 +54,11 @@ extension View {
 }
 
 private struct LPAppearanceModeModifier: ViewModifier {
-    @AppStorage(PreferencesStorageKey.appearanceMode) private var mode = LPAppearanceMode.system
+    @AppStorage(PreferencesStorageKey.appearanceMode) private var modeRaw = LPAppearanceMode.system.rawValue
+
+    private var mode: LPAppearanceMode {
+        LPAppearanceMode(rawValue: modeRaw) ?? .system
+    }
 
     func body(content: Content) -> some View {
         content.background(WindowInterfaceStyleSetter(style: mode.interfaceStyle))

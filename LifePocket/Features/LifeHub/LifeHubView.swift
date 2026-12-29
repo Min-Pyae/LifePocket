@@ -64,7 +64,7 @@ struct LifeHubView: View {
             .lpListSurface()
             .lpScreenBackground()
             .navigationTitle("Life")
-            .toolbarBackground(LPColor.background, for: .navigationBar)
+            .lpSkyNavigationBar()
             .lpAreaAccent(.life)
         }
     }

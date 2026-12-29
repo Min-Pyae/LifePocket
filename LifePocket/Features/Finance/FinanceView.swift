@@ -68,7 +68,7 @@ struct FinanceView: View {
         }
         .lpScreenBackground()
         .navigationTitle("Finance")
-        .toolbarBackground(LPColor.background, for: .navigationBar)
+        .lpSkyNavigationBar()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { showingAdd = true } label: { Image(systemName: "plus") }

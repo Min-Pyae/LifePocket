@@ -150,6 +150,10 @@ extension View {
         scrollContentBackground(.hidden)
             .background(LPColor.background)
     }
+
+    func lpSkyNavigationBar() -> some View {
+        toolbarBackground(LPColor.background, for: .navigationBar)
+    }
 }
 
 // MARK: - Shared UI

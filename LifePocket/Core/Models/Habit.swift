@@ -47,6 +47,27 @@ final class Habit {
         }
         return count
     }
+
+    /// Distinct completed days, normalized to the start of each day.
+    func completedDays(calendar: Calendar = .current) -> Set<Date> {
+        Set(logs.map { calendar.startOfDay(for: $0.day) })
+    }
+
+    func longestStreak(calendar: Calendar = .current) -> Int {
+        var best = 0
+        var run = 0
+        var previous: Date?
+        for day in completedDays(calendar: calendar).sorted() {
+            if let previous, calendar.dateComponents([.day], from: previous, to: day).day == 1 {
+                run += 1
+            } else {
+                run = 1
+            }
+            best = max(best, run)
+            previous = day
+        }
+        return best
+    }
 }
 
 @Model

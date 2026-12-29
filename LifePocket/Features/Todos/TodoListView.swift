@@ -10,26 +10,36 @@ struct TodoListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
     @State private var showingAdd = false
-    @State private var filter: TodoFilter = .active
+    @State private var filter: TodoFilter = .all
 
     enum TodoFilter: String, CaseIterable, Identifiable {
-        case active, done, all
+        case all, todo, inProgress, done
         var id: String { rawValue }
-        var label: String {
+
+        /// The status this filter shows, or `nil` for every task.
+        var status: TodoStatus? {
             switch self {
-            case .active: "Active"
-            case .done: "Done"
-            case .all: "All"
+            case .todo: .todo
+            case .inProgress: .inProgress
+            case .done: .done
+            case .all: nil
+            }
+        }
+
+        var label: String { status?.label ?? "All" }
+
+        init(status: TodoStatus) {
+            switch status {
+            case .todo: self = .todo
+            case .inProgress: self = .inProgress
+            case .done: self = .done
             }
         }
     }
 
     private var filtered: [TodoItem] {
-        switch filter {
-        case .active: todos.filter { !$0.isCompleted }
-        case .done: todos.filter(\.isCompleted)
-        case .all: todos
-        }
+        guard let status = filter.status else { return todos }
+        return todos.filter { $0.status == status }
     }
 
     var body: some View {
@@ -74,7 +84,7 @@ struct TodoListView: View {
             .lpScreenBackground()
             .navigationTitle("Tasks")
             .navigationBarTitleDisplayMode(.large)
-            .toolbarBackground(LPColor.background, for: .navigationBar)
+            .lpSkyNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { showingAdd = true } label: {
@@ -84,7 +94,9 @@ struct TodoListView: View {
                 }
             }
             .sheet(isPresented: $showingAdd) {
-                TodoEditorSheet()
+                TodoEditorSheet(initialStatus: filter == .inProgress ? .inProgress : .todo) { status in
+                    if filter != .all { filter = TodoFilter(status: status) }
+                }
             }
             .lpAreaAccent(.tasks)
         }
@@ -92,7 +104,7 @@ struct TodoListView: View {
 
     private var filterEmptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: filter == .done ? "checkmark.seal" : "tray")
+            Image(systemName: filterEmptySymbol)
                 .font(.largeTitle)
                 .foregroundStyle(LPColor.tasks)
             Text(filterEmptyTitle)
@@ -107,9 +119,18 @@ struct TodoListView: View {
         .lpStaggeredAppear(index: 0)
     }
 
+    private var filterEmptySymbol: String {
+        switch filter {
+        case .inProgress: "clock"
+        case .done: "checkmark.seal"
+        case .todo, .all: "tray"
+        }
+    }
+
     private var filterEmptyTitle: String {
         switch filter {
-        case .active: "All caught up"
+        case .todo: "Nothing to do"
+        case .inProgress: "Nothing in progress"
         case .done: "Nothing completed yet"
         case .all: "No tasks"
         }
@@ -117,7 +138,8 @@ struct TodoListView: View {
 
     private var filterEmptyMessage: String {
         switch filter {
-        case .active: "No active tasks. Add one or check Done for completed items."
+        case .todo: "Add a task, or check the other tabs for tasks you've started or finished."
+        case .inProgress: "Tap a task's status to move it here when you start working on it."
         case .done: "Complete a task to see it here."
         case .all: "Add a task to get started."
         }
@@ -135,7 +157,7 @@ private struct TodoRow: View {
     @Bindable var item: TodoItem
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             Button {
                 withAnimation(LPMotion.snappy) {
                     item.toggleComplete()
@@ -159,12 +181,14 @@ private struct TodoRow: View {
                         .font(.caption)
                         .foregroundStyle(LPColor.textSecondary)
                 }
-                HStack(spacing: 8) {
-                    PriorityBadge(priority: item.priority)
-                    if let due = item.dueDate {
-                        Text(due, style: .date)
-                            .font(.caption2)
-                            .foregroundStyle(LPColor.textSecondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        badges
+                        dueLabel
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) { badges }
+                        dueLabel
                     }
                 }
             }
@@ -172,6 +196,75 @@ private struct TodoRow: View {
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
+        .swipeActions(edge: .leading) {
+            if item.status == .todo {
+                Button { setStatus(.inProgress) } label: {
+                    Label("Start", systemImage: "play.fill")
+                }
+                .tint(TodoStatus.inProgress.color)
+            } else if item.status == .inProgress {
+                Button { setStatus(.todo) } label: {
+                    Label(TodoStatus.todo.label, systemImage: "arrow.uturn.backward")
+                }
+                .tint(LPColor.tasks)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var badges: some View {
+        Menu {
+            Picker("Status", selection: Binding(get: { item.status }, set: { setStatus($0) })) {
+                ForEach(TodoStatus.allCases) { status in
+                    Label(status.label, systemImage: status.symbol).tag(status)
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(item.status.label)
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+            }
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(item.status.color.opacity(0.15), in: Capsule())
+            .foregroundStyle(item.status.color)
+            .fixedSize()
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Status: \(item.status.label)")
+
+        PriorityBadge(priority: item.priority)
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private var dueLabel: some View {
+        if let due = item.dueDate {
+            Text(due, style: .date)
+                .font(.caption2)
+                .foregroundStyle(LPColor.textSecondary)
+        }
+    }
+
+    private func setStatus(_ status: TodoStatus) {
+        guard status != item.status else { return }
+        withAnimation(LPMotion.snappy) {
+            item.status = status
+        }
+        if status == .done { LPHaptics.success() } else { LPHaptics.lightTap() }
+        try? context.save()
+    }
+}
+
+private extension TodoStatus {
+    var color: Color {
+        switch self {
+        case .todo: LPColor.textSecondary
+        case .inProgress: LPColor.notes
+        case .done: LPColor.money
+        }
     }
 }
 
@@ -205,6 +298,14 @@ struct TodoEditorSheet: View {
     @State private var priority: TodoPriority = .medium
     @State private var hasDueDate = false
     @State private var dueDate = Date()
+    @State private var status: TodoStatus
+
+    private let onAdd: (TodoStatus) -> Void
+
+    init(initialStatus: TodoStatus = .todo, onAdd: @escaping (TodoStatus) -> Void = { _ in }) {
+        _status = State(initialValue: initialStatus)
+        self.onAdd = onAdd
+    }
 
     var body: some View {
         NavigationStack {
@@ -212,6 +313,11 @@ struct TodoEditorSheet: View {
                 TextField("Title", text: $title)
                 TextField("Notes", text: $details, axis: .vertical)
                     .lineLimit(3...6)
+                Picker("Status", selection: $status) {
+                    ForEach(TodoStatus.allCases) { s in
+                        Text(s.label).tag(s)
+                    }
+                }
                 Picker("Priority", selection: $priority) {
                     ForEach(TodoPriority.allCases) { p in
                         Text(p.label).tag(p)
@@ -236,7 +342,9 @@ struct TodoEditorSheet: View {
                             dueDate: hasDueDate ? dueDate : nil
                         )
                         guard !item.title.isEmpty else { return }
+                        item.status = status
                         context.insert(item)
+                        onAdd(status)
                         dismiss()
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

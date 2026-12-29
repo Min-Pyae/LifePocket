@@ -89,6 +89,7 @@ struct LPHabitDayDot: View {
     let done: Bool
     let isToday: Bool
     let color: Color
+    var isLocked = false
     let action: () -> Void
 
     @State private var pop = false
@@ -104,7 +105,7 @@ struct LPHabitDayDot: View {
             }
         } label: {
             Circle()
-                .fill(done ? color : LPColor.cardStroke.opacity(0.5))
+                .fill(done ? color : (isLocked ? LPColor.cardStroke.opacity(0.5) : color.opacity(0.16)))
                 .frame(width: 28, height: 28)
                 .overlay {
                     if done {
@@ -124,6 +125,7 @@ struct LPHabitDayDot: View {
                 .animation(LPMotion.snappy, value: pop)
         }
         .buttonStyle(.plain)
+        .disabled(isLocked)
     }
 }
 
