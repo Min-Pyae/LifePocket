@@ -11,14 +11,17 @@ struct FocusView: View {
     @Bindable var engine: PomodoroEngine
 
     @State private var showingSettings = false
-
     var body: some View {
         NavigationStack {
             VStack(spacing: 32) {
                 phaseLabel
+                    .lpStaggeredAppear(index: 0)
                 timerRing
+                    .lpStaggeredAppear(index: 1)
                 controls
+                    .lpStaggeredAppear(index: 2)
                 sessionCount
+                    .lpStaggeredAppear(index: 3)
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -32,6 +35,7 @@ struct FocusView: View {
                     } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
+                    .buttonStyle(.lpPressable)
                 }
             }
             .sheet(isPresented: $showingSettings) {
@@ -48,47 +52,49 @@ struct FocusView: View {
         Text(phaseTitle)
             .font(.title3.weight(.semibold))
             .foregroundStyle(phaseColor)
+            .id(engine.phase)
+            .transition(.push(from: .bottom).combined(with: .opacity))
+            .animation(LPMotion.spring, value: engine.phase)
     }
 
     private var timerRing: some View {
-        ZStack {
-            Circle()
-                .stroke(LPColor.cardStroke, lineWidth: 14)
-            Circle()
-                .trim(from: 0, to: engine.progress)
-                .stroke(phaseColor, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.35), value: engine.progress)
-            Text(engine.displayTime)
-                .font(.system(size: 48, weight: .light, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(LPColor.textPrimary)
-        }
-        .frame(width: 260, height: 260)
+        LPFocusTimerRing(
+            progress: engine.progress,
+            displayTime: engine.displayTime,
+            phaseColor: phaseColor,
+            isRunning: engine.isRunning
+        )
         .padding(.top, 8)
     }
 
     private var controls: some View {
         HStack(spacing: 24) {
             Button("Reset") {
-                engine.resetToPhase(engine.phase)
+                withAnimation(LPMotion.spring) {
+                    engine.resetToPhase(engine.phase)
+                }
             }
             .buttonStyle(.bordered)
             .tint(LPColor.textSecondary)
 
             Button(engine.isRunning ? "Pause" : "Start") {
-                if engine.isRunning {
-                    engine.pause()
-                } else {
-                    engine.start()
+                withAnimation(LPMotion.snappy) {
+                    if engine.isRunning {
+                        engine.pause()
+                    } else {
+                        engine.start()
+                    }
                 }
             }
             .buttonStyle(.borderedProminent)
             .tint(LPColor.brand)
             .controlSize(.large)
+            .sensoryFeedback(.impact(weight: .medium), trigger: engine.isRunning)
 
             Button("Skip") {
-                engine.skip()
+                withAnimation(LPMotion.spring) {
+                    engine.skip()
+                }
             }
             .buttonStyle(.bordered)
             .tint(LPColor.coral)
@@ -99,6 +105,8 @@ struct FocusView: View {
         Label("\(engine.completedWorkSessions) focus blocks today", systemImage: "checkmark.seal")
             .font(.subheadline)
             .foregroundStyle(LPColor.textSecondary)
+            .contentTransition(.numericText())
+            .animation(LPMotion.gentle, value: engine.completedWorkSessions)
     }
 
     private var phaseTitle: String {
@@ -135,18 +143,12 @@ private struct FocusSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Stepper("Work: \(engine.settings.workMinutes) min", value: $engine.settings.workMinutes, in: 5...90, step: 5)
-                Stepper("Short break: \(engine.settings.shortBreakMinutes) min", value: $engine.settings.shortBreakMinutes, in: 3...30, step: 1)
-                Stepper("Long break: \(engine.settings.longBreakMinutes) min", value: $engine.settings.longBreakMinutes, in: 10...45, step: 5)
-                Stepper("Sessions until long break: \(engine.settings.sessionsUntilLongBreak)", value: $engine.settings.sessionsUntilLongBreak, in: 2...8)
+                FocusTimerSettingsForm(engine: engine)
             }
             .navigationTitle("Timer")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        engine.configure(from: engine.settings)
-                        dismiss()
-                    }
+                    Button("Done") { dismiss() }
                 }
             }
             .lpAreaAccent(.focus)

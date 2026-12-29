@@ -7,13 +7,13 @@ import SwiftUI
 import SwiftData
 
 struct LifeHubView: View {
+    @Bindable var pomodoro: PomodoroEngine
+
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    NavigationLink {
-                        NotesView()
-                    } label: {
+                    hubLink(index: 0, destination: NotesView()) {
                         HubRow(
                             area: .notes,
                             title: "Notes",
@@ -21,15 +21,12 @@ struct LifeHubView: View {
                             symbol: "note.text"
                         )
                     }
-                    .listRowBackground(LPColor.card)
                 } header: {
                     Text("Capture")
                 }
 
                 Section {
-                    NavigationLink {
-                        FinanceView()
-                    } label: {
+                    hubLink(index: 1, destination: FinanceView()) {
                         HubRow(
                             area: .money,
                             title: "Finance",
@@ -37,11 +34,8 @@ struct LifeHubView: View {
                             symbol: "dollarsign.circle"
                         )
                     }
-                    .listRowBackground(LPColor.card)
 
-                    NavigationLink {
-                        HealthView()
-                    } label: {
+                    hubLink(index: 2, destination: HealthView()) {
                         HubRow(
                             area: .health,
                             title: "Health",
@@ -49,9 +43,21 @@ struct LifeHubView: View {
                             symbol: "heart.text.square"
                         )
                     }
-                    .listRowBackground(LPColor.card)
                 } header: {
                     Text("Balance")
+                }
+
+                Section {
+                    hubLink(index: 3, destination: SettingsView(engine: pomodoro)) {
+                        HubRow(
+                            area: .home,
+                            title: "Settings",
+                            subtitle: "Timer, currency, appearance, and app info",
+                            symbol: "gearshape"
+                        )
+                    }
+                } header: {
+                    Text("App")
                 }
             }
             .listStyle(.insetGrouped)
@@ -61,6 +67,21 @@ struct LifeHubView: View {
             .toolbarBackground(LPColor.background, for: .navigationBar)
             .lpAreaAccent(.life)
         }
+    }
+
+    @ViewBuilder
+    private func hubLink<Destination: View, Label: View>(
+        index: Int,
+        destination: Destination,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        NavigationLink {
+            destination
+        } label: {
+            label()
+        }
+        .listRowBackground(LPColor.card)
+        .lpStaggeredAppear(index: index)
     }
 }
 
@@ -94,6 +115,6 @@ private struct HubRow: View {
 }
 
 #Preview {
-    LifeHubView()
+    LifeHubView(pomodoro: PomodoroEngine())
         .modelContainer(LifePocketSchema.previewContainer)
 }

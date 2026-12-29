@@ -9,6 +9,7 @@ import SwiftData
 struct FinanceView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \FinanceEntry.date, order: .reverse) private var entries: [FinanceEntry]
+    @AppStorage(PreferencesStorageKey.currencyCode) private var currencyCode = PreferencesStore.defaultCurrencyCode
     @State private var showingAdd = false
 
     private var monthNet: Decimal {
@@ -33,7 +34,7 @@ struct FinanceView: View {
                             Text("This month")
                                 .font(.subheadline)
                                 .foregroundStyle(LPColor.textSecondary)
-                            Text(monthNet, format: .currency(code: Locale.current.currency?.identifier ?? "USD"))
+                            Text(monthNet, format: .currency(code: currencyCode))
                                 .font(.title.weight(.bold))
                                 .foregroundStyle(monthNet >= 0 ? LPColor.money : LPColor.coral)
                         }
@@ -53,7 +54,7 @@ struct FinanceView: View {
                                         .foregroundStyle(LPColor.textSecondary)
                                 }
                                 Spacer()
-                                Text(entry.signedAmount, format: .currency(code: Locale.current.currency?.identifier ?? "USD"))
+                                Text(entry.signedAmount, format: .currency(code: currencyCode))
                                     .foregroundStyle(entry.kind == .income ? LPColor.money : LPColor.textPrimary)
                             }
                             .listRowBackground(LPColor.card)

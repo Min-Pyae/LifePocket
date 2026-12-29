@@ -161,13 +161,20 @@ struct LPEmptyState: View {
     var area: LPArea = .home
 
     var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: symbol)
-                .foregroundStyle(area.accent)
-        } description: {
-            Text(message)
-                .foregroundStyle(LPColor.textSecondary)
+        VStack(spacing: 16) {
+            LPAnimatedEmptyIcon(symbol: symbol, tint: area.accent)
+            VStack(spacing: 6) {
+                Text(title)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(LPColor.textPrimary)
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(LPColor.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
         }
+        .padding(32)
+        .lpStaggeredAppear(index: 0)
     }
 }
 

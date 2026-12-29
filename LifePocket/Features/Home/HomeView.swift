@@ -7,6 +7,8 @@ import SwiftUI
 import SwiftData
 
 struct HomeView: View {
+    @Bindable var pomodoro: PomodoroEngine
+
     @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
     @Query(sort: \FocusSession.startedAt, order: .reverse) private var focusSessions: [FocusSession]
@@ -21,16 +23,31 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
+                        .lpStaggeredAppear(index: 0)
                     celebrationBanner
+                        .lpStaggeredAppear(index: 1)
                     winCards
                     quickWins
+                        .lpStaggeredAppear(index: 6)
                 }
                 .padding()
+                .animation(LPMotion.spring, value: summary.winScore)
             }
             .lpScreenBackground()
             .navigationTitle("LifePocket")
             .navigationBarTitleDisplayMode(.large)
             .toolbarBackground(LPColor.background, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SettingsView(engine: pomodoro)
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .foregroundStyle(LPColor.textSecondary)
+                    }
+                    .buttonStyle(.lpPressable)
+                }
+            }
             .lpAreaAccent(.home)
         }
     }
@@ -47,52 +64,63 @@ struct HomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
     private var celebrationBanner: some View {
-        Group {
-            if summary.winScore > 0 {
-                HStack(spacing: 10) {
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(LPColor.coral)
-                    Text("You’ve stacked \(summary.winScore) win\(summary.winScore == 1 ? "" : "s") today.")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(LPColor.textPrimary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lpCard()
-                .overlay {
-                    RoundedRectangle(cornerRadius: LPTheme.cornerRadius, style: .continuous)
-                        .strokeBorder(LPColor.coral.opacity(0.35), lineWidth: 1)
-                }
+        if summary.winScore > 0 {
+            HStack(spacing: 10) {
+                Image(systemName: "star.fill")
+                    .foregroundStyle(LPColor.coral)
+                    .symbolEffect(.pulse, options: .repeating.speed(0.35), value: summary.winScore)
+                Text("You’ve stacked \(summary.winScore) win\(summary.winScore == 1 ? "" : "s") today.")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(LPColor.textPrimary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lpCard()
+            .overlay {
+                RoundedRectangle(cornerRadius: LPTheme.cornerRadius, style: .continuous)
+                    .strokeBorder(LPColor.coral.opacity(0.35), lineWidth: 1)
+            }
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
     private var winCards: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                StatChip(title: "Wins today", value: "\(summary.winScore)", symbol: "trophy.fill", tint: LPColor.coral)
+                StatChip(
+                    title: "Wins today",
+                    numericValue: summary.winScore,
+                    symbol: "trophy.fill",
+                    tint: LPColor.coral,
+                    staggerIndex: 2
+                )
                 StatChip(
                     title: "Focus",
-                    value: "\(summary.focusMinutes)m",
+                    textValue: "\(summary.focusMinutes)m",
                     symbol: "brain.head.profile",
-                    tint: LPColor.brand
+                    tint: LPColor.brand,
+                    staggerIndex: 3
                 )
             }
             HStack(spacing: 12) {
                 StatChip(
                     title: "Tasks",
-                    value: "\(summary.todosDone)/\(max(summary.todosTotal, 1))",
+                    textValue: "\(summary.todosDone)/\(max(summary.todosTotal, 1))",
                     symbol: "checkmark.circle.fill",
-                    tint: LPColor.tasks
+                    tint: LPColor.tasks,
+                    staggerIndex: 4
                 )
                 StatChip(
                     title: "Habits",
-                    value: "\(summary.habitsDone)/\(max(summary.habitsTotal, 1))",
+                    textValue: "\(summary.habitsDone)/\(max(summary.habitsTotal, 1))",
                     symbol: "flame.fill",
-                    tint: LPColor.habits
+                    tint: LPColor.habits,
+                    staggerIndex: 5
                 )
             }
         }
+        .animation(LPMotion.spring, value: summary.winScore)
     }
 
     private var quickWins: some View {
@@ -107,9 +135,9 @@ struct HomeView: View {
                     .lpCard()
             } else {
                 VStack(spacing: 0) {
-                    ForEach(habits.prefix(3)) { habit in
+                    ForEach(Array(habits.prefix(3).enumerated()), id: \.element.id) { index, habit in
                         HabitQuickRow(habit: habit)
-                        if habit.id != habits.prefix(3).last?.id {
+                        if index < min(habits.count, 3) - 1 {
                             Divider().padding(.leading, 44)
                         }
                     }
@@ -132,21 +160,31 @@ struct HomeView: View {
 
 private struct StatChip: View {
     let title: String
-    let value: String
+    var numericValue: Int?
+    var textValue: String?
     let symbol: String
     let tint: Color
+    let staggerIndex: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(title, systemImage: symbol)
                 .font(.caption)
                 .foregroundStyle(tint)
-            Text(value)
-                .font(.title2.weight(.bold))
-                .foregroundStyle(LPColor.textPrimary)
+            Group {
+                if let numericValue {
+                    Text("\(numericValue)")
+                        .contentTransition(.numericText())
+                } else if let textValue {
+                    Text(textValue)
+                }
+            }
+            .font(.title2.weight(.bold))
+            .foregroundStyle(LPColor.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .lpCard()
+        .lpStaggeredAppear(index: staggerIndex)
     }
 }
 
@@ -156,24 +194,28 @@ private struct HabitQuickRow: View {
 
     var body: some View {
         Button {
-            habit.toggle(on: Date())
+            withAnimation(LPMotion.snappy) {
+                habit.toggle(on: Date())
+            }
+            LPHaptics.lightTap()
             try? context.save()
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: habit.isDone(on: Date()) ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(LPTheme.habitColor(habit.colorName))
+                LPAnimatedCheckmark(
+                    isOn: habit.isDone(on: Date()),
+                    tint: LPTheme.habitColor(habit.colorName)
+                )
                 Text(habit.name)
                     .foregroundStyle(LPColor.textPrimary)
                 Spacer()
             }
             .padding(.vertical, 8)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.lpPressable)
     }
 }
 
 #Preview {
-    HomeView()
+    HomeView(pomodoro: PomodoroEngine())
         .modelContainer(LifePocketSchema.previewContainer)
 }

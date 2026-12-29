@@ -24,6 +24,7 @@ struct LifePocketApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView()
+                .lpAppearanceMode()
         }
         .modelContainer(container)
     }

@@ -30,9 +30,10 @@ struct HabitsView: View {
                 } else {
                     List {
                         Section {
-                            ForEach(habits) { habit in
+                            ForEach(Array(habits.enumerated()), id: \.element.id) { index, habit in
                                 HabitCard(habit: habit, weekDays: weekDays)
                                     .listRowBackground(LPColor.card)
+                                    .lpStaggeredAppear(index: index)
                             }
                             .onDelete(perform: delete)
                         }
@@ -90,32 +91,18 @@ private struct HabitCard: View {
                 ForEach(weekDays, id: \.self) { day in
                     let done = habit.isDone(on: day)
                     let isToday = Calendar.current.isDateInToday(day)
-                    Button {
-                        habit.toggle(on: day)
-                        try? context.save()
-                    } label: {
-                        VStack(spacing: 4) {
-                            Text(day.formatted(.dateTime.weekday(.narrow)))
-                                .font(.caption2)
-                                .foregroundStyle(LPColor.textSecondary)
-                            Circle()
-                                .fill(done ? swatch : LPColor.cardStroke.opacity(0.5))
-                                .frame(width: 28, height: 28)
-                                .overlay {
-                                    if done {
-                                        Image(systemName: "checkmark")
-                                            .font(.caption2.bold())
-                                            .foregroundStyle(.white)
-                                    }
-                                }
-                                .overlay {
-                                    if isToday {
-                                        Circle().stroke(LPColor.habits.opacity(0.5), lineWidth: 2)
-                                    }
-                                }
+                    VStack(spacing: 4) {
+                        Text(day.formatted(.dateTime.weekday(.narrow)))
+                            .font(.caption2)
+                            .foregroundStyle(LPColor.textSecondary)
+                        LPHabitDayDot(done: done, isToday: isToday, color: swatch) {
+                            withAnimation(LPMotion.snappy) {
+                                habit.toggle(on: day)
+                            }
+                            if habit.isDone(on: day) { LPHaptics.lightTap() }
+                            try? context.save()
                         }
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }

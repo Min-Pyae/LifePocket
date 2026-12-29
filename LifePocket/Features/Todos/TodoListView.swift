@@ -34,49 +34,92 @@ struct TodoListView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if todos.isEmpty {
-                    LPEmptyState(
-                        symbol: "checklist",
-                        title: "No tasks yet",
-                        message: "Capture what matters today.",
-                        area: .tasks
-                    )
-                } else {
-                    List {
-                        ForEach(filtered) { item in
-                            TodoRow(item: item)
-                                .listRowBackground(LPColor.card)
+            VStack(spacing: 0) {
+                if !todos.isEmpty {
+                    Picker("Filter", selection: $filter) {
+                        ForEach(TodoFilter.allCases) { f in
+                            Text(f.label).tag(f)
                         }
-                        .onDelete(perform: delete)
                     }
-                    .listStyle(.insetGrouped)
-                    .lpListSurface()
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+                    .padding(.vertical, 10)
+                    .background(LPColor.background)
                 }
+
+                Group {
+                    if todos.isEmpty {
+                        LPEmptyState(
+                            symbol: "checklist",
+                            title: "No tasks yet",
+                            message: "Capture what matters today.",
+                            area: .tasks
+                        )
+                    } else if filtered.isEmpty {
+                        filterEmptyState
+                    } else {
+                        List {
+                            ForEach(filtered) { item in
+                                TodoRow(item: item)
+                                    .listRowBackground(LPColor.card)
+                            }
+                            .onDelete(perform: delete)
+                        }
+                        .listStyle(.insetGrouped)
+                        .lpListSurface()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .lpScreenBackground()
             .navigationTitle("Tasks")
+            .navigationBarTitleDisplayMode(.large)
             .toolbarBackground(LPColor.background, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                Picker("Filter", selection: $filter) {
-                    ForEach(TodoFilter.allCases) { f in
-                        Text(f.label).tag(f)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .background(LPColor.background)
-            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { showingAdd = true } label: { Image(systemName: "plus") }
+                    Button { showingAdd = true } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Add task")
                 }
             }
             .sheet(isPresented: $showingAdd) {
                 TodoEditorSheet()
             }
             .lpAreaAccent(.tasks)
+        }
+    }
+
+    private var filterEmptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: filter == .done ? "checkmark.seal" : "tray")
+                .font(.largeTitle)
+                .foregroundStyle(LPColor.tasks)
+            Text(filterEmptyTitle)
+                .font(.headline)
+                .foregroundStyle(LPColor.textPrimary)
+            Text(filterEmptyMessage)
+                .font(.subheadline)
+                .foregroundStyle(LPColor.textSecondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(32)
+        .lpStaggeredAppear(index: 0)
+    }
+
+    private var filterEmptyTitle: String {
+        switch filter {
+        case .active: "All caught up"
+        case .done: "Nothing completed yet"
+        case .all: "No tasks"
+        }
+    }
+
+    private var filterEmptyMessage: String {
+        switch filter {
+        case .active: "No active tasks. Add one or check Done for completed items."
+        case .done: "Complete a task to see it here."
+        case .all: "Add a task to get started."
         }
     }
 
@@ -94,12 +137,16 @@ private struct TodoRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Button {
-                item.toggleComplete()
+                withAnimation(LPMotion.snappy) {
+                    item.toggleComplete()
+                }
+                if item.isCompleted { LPHaptics.success() }
                 try? context.save()
             } label: {
-                Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(item.isCompleted ? LPColor.money : LPColor.textSecondary)
+                LPAnimatedCheckmark(
+                    isOn: item.isCompleted,
+                    tint: LPColor.money
+                )
             }
             .buttonStyle(.plain)
 
@@ -121,8 +168,10 @@ private struct TodoRow: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 }
 
