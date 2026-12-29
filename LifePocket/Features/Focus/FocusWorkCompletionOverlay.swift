@@ -6,15 +6,31 @@
 import SwiftUI
 
 struct FocusWorkCompletionOverlay: View {
-    let nextPhase: FocusPhaseKind
+    let title: String
+    let message: String
+    let actionTitle: String
+    let color: Color
     let onContinue: () -> Void
 
-    private var breakTitle: String {
-        switch nextPhase {
-        case .shortBreak: "Short break"
-        case .longBreak: "Long break"
-        case .work: "Focus"
+    init(nextPhase: FocusPhaseKind, onContinue: @escaping () -> Void) {
+        let breakTitle = switch nextPhase {
+        case .shortBreak: "short break"
+        case .longBreak: "long break"
+        case .work: "focus"
         }
+        title = "Focus session complete"
+        message = "Nice work. Tap below when you're ready for your \(breakTitle)."
+        actionTitle = "Start \(breakTitle)"
+        color = LPColor.brand
+        self.onContinue = onContinue
+    }
+
+    init(meditationMinutes: Int, onContinue: @escaping () -> Void) {
+        title = "Meditation complete"
+        message = "You spent \(meditationMinutes) min in stillness. Carry that calm into your day."
+        actionTitle = "Done"
+        color = LPArea.mental.accent
+        self.onContinue = onContinue
     }
 
     var body: some View {
@@ -25,15 +41,14 @@ struct FocusWorkCompletionOverlay: View {
             VStack(spacing: 20) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 52))
-                    .foregroundStyle(LPColor.brand)
-                    .symbolEffect(.bounce, value: nextPhase)
+                    .foregroundStyle(color)
 
-                Text("Focus session complete")
+                Text(title)
                     .font(.title2.weight(.bold))
                     .foregroundStyle(LPColor.textPrimary)
                     .multilineTextAlignment(.center)
 
-                Text("Nice work. Tap below when you're ready for your \(breakTitle.lowercased()).")
+                Text(message)
                     .font(.subheadline)
                     .foregroundStyle(LPColor.textSecondary)
                     .multilineTextAlignment(.center)
@@ -41,13 +56,13 @@ struct FocusWorkCompletionOverlay: View {
                 Button {
                     onContinue()
                 } label: {
-                    Text("Start \(breakTitle.lowercased())")
+                    Text(actionTitle)
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(LPColor.brand)
+                .tint(color)
             }
             .padding(28)
             .background(LPColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))

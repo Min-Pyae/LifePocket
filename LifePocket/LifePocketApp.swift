@@ -28,6 +28,7 @@ struct LifePocketApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView(focus: focus)
+                .lpLaunchScreen()
                 .lpAppearanceMode()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in

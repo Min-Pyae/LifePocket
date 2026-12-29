@@ -23,7 +23,7 @@ struct FocusLiveActivity: Widget {
                 .padding(16)
                 .activityBackgroundTint(Color(red: 0.08, green: 0.10, blue: 0.11))
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(FocusActivityAttributes.deepLink)
+                .widgetURL(FocusActivityAttributes.deepLink(for: context.state.phase))
         } dynamicIsland: { context in
             let style = PhaseStyle(context.state.phase)
             return DynamicIsland {
@@ -66,7 +66,7 @@ struct FocusLiveActivity: Widget {
                     .foregroundStyle(style.color)
             }
             .keylineTint(style.color)
-            .widgetURL(FocusActivityAttributes.deepLink)
+            .widgetURL(FocusActivityAttributes.deepLink(for: context.state.phase))
         }
     }
 }
@@ -84,6 +84,8 @@ private struct PhaseStyle {
 
     init(_ phase: String) {
         switch phase {
+        case "meditation":
+            (title, symbol, color) = ("Meditation", "figure.mind.and.body", Color(red: 0.98, green: 0.52, blue: 0.42))
         case "shortBreak":
             (title, symbol, color) = ("Short break", "cup.and.saucer.fill", Color(red: 0.32, green: 0.71, blue: 0.49))
         case "longBreak":

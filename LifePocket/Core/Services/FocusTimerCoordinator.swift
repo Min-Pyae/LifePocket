@@ -17,13 +17,18 @@ final class FocusTimerCoordinator {
     /// Set when the user opens the app from the timer's notification.
     var wantsFocusTab = false
 
+    let meditation = MeditationEngine()
+    var wantsMeditation = false
+
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
     @ObservationIgnored private let notificationDelegate = FocusNotificationDelegate()
 
     private static let storageKey = "lp.focus.snapshot"
-    fileprivate static let notificationID = "lp.focus.finished"
+    fileprivate nonisolated static let notificationID = "lp.focus.finished"
+    private static let meditationStorageKey = "lp.mental.snapshot"
+    fileprivate nonisolated static let meditationNotificationID = "lp.mental.finished"
     /// Follow-up reminders scheduled by earlier builds, cleared so none of them still fire.
     private static let legacyReminderIDs = (0..<48).map { "lp.focus.finished.pulse.\($0)" }
 
@@ -41,9 +46,14 @@ final class FocusTimerCoordinator {
         self.context = context
         PreferencesStore.applyFocusSettings(to: engine)
 
-        notificationDelegate.onOpen = { [weak self] in
-            self?.wantsFocusTab = true
-            self?.engine.refresh()
+        notificationDelegate.onOpen = { [weak self] id in
+            if id == Self.meditationNotificationID {
+                self?.wantsMeditation = true
+                self?.meditation.refresh()
+            } else {
+                self?.wantsFocusTab = true
+                self?.engine.refresh()
+            }
         }
         UNUserNotificationCenter.current().delegate = notificationDelegate
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.legacyReminderIDs)
@@ -58,13 +68,26 @@ final class FocusTimerCoordinator {
         }
 
         engine.onStateChange = { [weak self] in self?.sync() }
+
+        let savedMinutes = UserDefaults.standard.integer(forKey: PreferencesStorageKey.meditationMinutes)
+        meditation.configure(minutes: savedMinutes > 0 ? savedMinutes : 10)
+        meditation.onSessionCompleted = { [weak self] minutes, startedAt, endedAt in
+            self?.recordMeditation(minutes: minutes, startedAt: startedAt, endedAt: endedAt)
+        }
+        if let data = UserDefaults.standard.data(forKey: Self.meditationStorageKey),
+           let snapshot = try? JSONDecoder().decode(MeditationEngine.Snapshot.self, from: data) {
+            meditation.restore(snapshot)
+        }
+        meditation.onStateChange = { [weak self] in self?.sync() }
         sync()
     }
 
     func sceneDidBecomeActive() {
         endBackgroundTask()
         engine.refresh()
+        meditation.refresh()
         cancelWorkEndAlertNotifications()
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.meditationNotificationID])
         sync()
     }
 
@@ -74,7 +97,7 @@ final class FocusTimerCoordinator {
     }
 
     private func beginBackgroundTaskIfNeeded() {
-        let needsTask = engine.isRunning || engine.pendingWorkCompletion != nil
+        let needsTask = engine.isRunning || meditation.isRunning || hasPendingEnd
         guard needsTask, backgroundTask == .invalid else { return }
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "FocusTimer") { [weak self] in
             self?.endBackgroundTask()
@@ -85,6 +108,23 @@ final class FocusTimerCoordinator {
         guard backgroundTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTask)
         backgroundTask = .invalid
+    }
+
+    private var hasPendingEnd: Bool {
+        engine.pendingWorkCompletion != nil || meditation.pendingCompletion != nil
+    }
+
+    private func recordMeditation(minutes: Int, startedAt: Date, endedAt: Date) {
+        let session = MeditationSession(plannedMinutes: minutes, startedAt: startedAt)
+        session.endedAt = endedAt
+        session.completed = true
+        context.insert(session)
+        try? context.save()
+
+        if UIApplication.shared.applicationState != .active {
+            LPFocusAlarmSound.startAlarmLoop()
+            beginBackgroundTaskIfNeeded()
+        }
     }
 
     private func record(phase: FocusPhaseKind, minutes: Int, endedAt: Date) {
@@ -114,7 +154,13 @@ final class FocusTimerCoordinator {
             UserDefaults.standard.set(data, forKey: Self.storageKey)
         }
 
+        if let data = try? JSONEncoder().encode(meditation.snapshot) {
+            UserDefaults.standard.set(data, forKey: Self.meditationStorageKey)
+        }
+
         let state = activityState()
+        let meditationState = meditationActivityState()
+        let pendingMeditationEnd = meditation.pendingCompletion != nil
         let isForeground = UIApplication.shared.applicationState != .background
 
         // Serialize updates so rapid taps can't leave things out of order.
@@ -122,19 +168,28 @@ final class FocusTimerCoordinator {
         let pendingWorkEnd = engine.pendingWorkCompletion != nil
         syncTask = Task { [weak self] in
             await previous?.value
-            await Self.updateActivity(state)
+            await Self.updateActivity(state, isMeditation: false)
+            await Self.updateActivity(meditationState, isMeditation: true)
+            await Self.updateNotifications(
+                state: meditationState,
+                pendingWorkEnd: pendingMeditationEnd,
+                isForeground: isForeground,
+                id: Self.meditationNotificationID
+            )
             await Self.updateNotifications(
                 state: state,
                 pendingWorkEnd: pendingWorkEnd,
                 isForeground: isForeground
             )
-            if pendingWorkEnd {
+            let anyPending = pendingWorkEnd || pendingMeditationEnd
+            if anyPending {
                 LPFocusAlarmSound.startAlarmLoop()
                 self?.beginBackgroundTaskIfNeeded()
-            } else if !pendingWorkEnd {
+            } else {
                 LPFocusAlarmSound.stopAlarmLoop()
             }
-            if (state?.isPaused ?? true) && !pendingWorkEnd { self?.endBackgroundTask() }
+            let idle = (state?.isPaused ?? true) && (meditationState?.isPaused ?? true)
+            if idle && !anyPending { self?.endBackgroundTask() }
         }
     }
 
@@ -148,8 +203,21 @@ final class FocusTimerCoordinator {
         return .init(phase: engine.phase.rawValue, startDate: end.addingTimeInterval(-total), endDate: end, pausedRemaining: engine.secondsRemaining)
     }
 
-    private static func updateActivity(_ state: FocusActivityAttributes.ContentState?) async {
-        let activities = Activity<FocusActivityAttributes>.activities
+    private func meditationActivityState() -> FocusActivityAttributes.ContentState? {
+        guard meditation.hasStarted else { return nil }
+        let total = TimeInterval(meditation.totalSeconds)
+        let phase = FocusActivityAttributes.meditationPhase
+        if let end = meditation.endDate {
+            return .init(phase: phase, startDate: end.addingTimeInterval(-total), endDate: end, pausedRemaining: nil)
+        }
+        let end = Date().addingTimeInterval(TimeInterval(meditation.secondsRemaining))
+        return .init(phase: phase, startDate: end.addingTimeInterval(-total), endDate: end, pausedRemaining: meditation.secondsRemaining)
+    }
+
+    private static func updateActivity(_ state: FocusActivityAttributes.ContentState?, isMeditation: Bool) async {
+        let activities = Activity<FocusActivityAttributes>.activities.filter {
+            ($0.content.state.phase == FocusActivityAttributes.meditationPhase) == isMeditation
+        }
         guard let state else {
             for activity in activities {
                 await activity.end(nil, dismissalPolicy: .immediate)
@@ -172,13 +240,14 @@ final class FocusTimerCoordinator {
     private static func updateNotifications(
         state: FocusActivityAttributes.ContentState?,
         pendingWorkEnd: Bool,
-        isForeground: Bool
+        isForeground: Bool,
+        id: String = FocusTimerCoordinator.notificationID
     ) async {
         let center = UNUserNotificationCenter.current()
 
         // In the background a just-finished session must keep its notification, since that is the alert.
         if isForeground || state != nil {
-            center.removePendingNotificationRequests(withIdentifiers: [notificationID])
+            center.removePendingNotificationRequests(withIdentifiers: [id])
         }
 
         guard !pendingWorkEnd, let state, !state.isPaused else { return }
@@ -188,7 +257,11 @@ final class FocusTimerCoordinator {
         guard delay > 0 else { return }
 
         let content = UNMutableNotificationContent()
-        if state.phase == FocusPhaseKind.work.rawValue {
+        if state.phase == FocusActivityAttributes.meditationPhase {
+            content.title = "Meditation complete"
+            content.body = "Take a moment before returning to your day."
+            content.sound = LPFocusAlarmSound.notificationSound
+        } else if state.phase == FocusPhaseKind.work.rawValue {
             content.title = "Focus session complete"
             content.body = "Open Life Pocket to start your break."
             content.sound = LPFocusAlarmSound.notificationSound
@@ -198,21 +271,22 @@ final class FocusTimerCoordinator {
             content.sound = .default
         }
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
-        try? await center.add(UNNotificationRequest(identifier: notificationID, content: content, trigger: trigger))
+        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 }
 
 // Uses the completion-handler callbacks on purpose. The `async` versions can finish off the main
 // thread, which makes UIKit abort when the user taps a notification.
 private nonisolated final class FocusNotificationDelegate: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
-    @MainActor var onOpen: (() -> Void)?
+    @MainActor var onOpen: ((String) -> Void)?
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        if notification.request.identifier.hasPrefix("lp.focus.finished") {
+        let id = notification.request.identifier
+        if id.hasPrefix("lp.focus.finished") || id == "lp.mental.finished" {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { LPFocusAlarmSound.startAlarmLoop() }
                 completionHandler([.sound, .banner])
@@ -227,8 +301,9 @@ private nonisolated final class FocusNotificationDelegate: NSObject, UNUserNotif
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        let id = response.notification.request.identifier
         DispatchQueue.main.async {
-            MainActor.assumeIsolated { self.onOpen?() }
+            MainActor.assumeIsolated { self.onOpen?(id) }
             completionHandler()
         }
     }

@@ -7,6 +7,9 @@ import SwiftUI
 import SwiftData
 
 struct LifeHubView: View {
+    var meditation: MeditationEngine
+    @Binding var showingMeditation: Bool
+
     var body: some View {
         NavigationStack {
             List {
@@ -49,14 +52,25 @@ struct LifeHubView: View {
                         )
                     }
 
-                    hubLink(index: 4, destination: MentalView()) {
-                        HubRow(
-                            area: .mental,
-                            title: "Meditation",
-                            subtitle: "Meditation timer and calm streaks",
-                            symbol: "brain.head.profile"
-                        )
+                    // Driven by state so a notification or Live Activity can open this screen.
+                    Button { showingMeditation = true } label: {
+                        HStack {
+                            HubRow(
+                                area: .mental,
+                                title: "Meditation",
+                                subtitle: "Meditation timer and calm streaks",
+                                symbol: "brain.head.profile"
+                            )
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                        .lpStaggeredAppear(index: 4)
                     }
+                    .buttonStyle(.plain)
+                    .listRowBackground(LPColor.card)
 
                     hubLink(index: 5, destination: AffirmationsView()) {
                         HubRow(
@@ -74,6 +88,7 @@ struct LifeHubView: View {
             .navigationTitle("Growth")
             .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
+            .navigationDestination(isPresented: $showingMeditation) { MentalView(engine: meditation) }
             .lpAreaAccent(.life)
         }
     }
@@ -125,6 +140,6 @@ private struct HubRow: View {
 }
 
 #Preview {
-    LifeHubView()
+    LifeHubView(meditation: MeditationEngine(), showingMeditation: .constant(false))
         .modelContainer(LifePocketSchema.previewContainer)
 }

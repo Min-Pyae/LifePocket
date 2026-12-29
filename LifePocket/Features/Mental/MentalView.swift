@@ -7,17 +7,16 @@ import SwiftUI
 import SwiftData
 
 struct MentalView: View {
-    @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \MeditationSession.startedAt, order: .reverse) private var sessions: [MeditationSession]
 
-    @AppStorage(PreferencesStorageKey.meditationMinutes) private var meditationMinutes = 10
-    @State private var engine = MeditationEngine()
+    var engine: MeditationEngine
     @State private var month = MentalView.startOfMonth(for: Date())
+    @State private var showingSettings = false
 
     private let calendar = Calendar.current
-    private let durationPresets = [5, 10, 15, 20, 30]
 
+    private var smooth: Animation? { reduceMotion ? nil : .smooth(duration: 0.4) }
     private var accent: Color { LPArea.mental.accent }
     private var completedDays: Set<Date> { MeditationCalendar.completedDays(from: sessions, calendar: calendar) }
     private var todayMinutes: Int { MeditationCalendar.minutes(on: Date(), sessions: sessions, calendar: calendar) }
@@ -30,18 +29,19 @@ struct MentalView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 28) {
                 timerSection
-                    .lpStaggeredAppear(index: 0)
-                statsRow
-                    .lpStaggeredAppear(index: 1)
-                MentalCalendarCard(
-                    month: $month,
-                    completedDays: completedDays,
-                    sessions: sessions,
-                    accent: accent
-                )
-                .lpStaggeredAppear(index: 2)
+                VStack(spacing: 20) {
+                    statsRow
+                        .lpStaggeredAppear(index: 3)
+                    MentalCalendarCard(
+                        month: $month,
+                        completedDays: completedDays,
+                        sessions: sessions,
+                        accent: accent
+                    )
+                    .lpStaggeredAppear(index: 4)
+                }
             }
             .frame(maxWidth: 520)
             .padding()
@@ -51,7 +51,6 @@ struct MentalView: View {
         .navigationTitle("Meditation")
         .navigationBarTitleDisplayMode(.inline)
         .lpSkyNavigationBar()
-        .lpAreaAccent(.mental)
         .toolbar {
             if month < MentalView.startOfMonth(for: Date()) {
                 ToolbarItem(placement: .primaryAction) {
@@ -62,27 +61,30 @@ struct MentalView: View {
                     }
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingSettings = true
+                } label: {
+                    Image(systemName: "slider.horizontal.3").lpWallpaperText()
+                }
+                .accessibilityLabel("Timer settings")
+            }
         }
-        .onAppear {
-            engine.configure(minutes: meditationMinutes)
-            wireCompletionHandler()
-        }
-        .onChange(of: meditationMinutes) { _, minutes in
-            engine.configure(minutes: minutes)
+        .sheet(isPresented: $showingSettings) {
+            MeditationSettingsSheet(engine: engine)
         }
     }
 
     private var timerSection: some View {
-        VStack(spacing: 20) {
-            LPAreaHeader(area: .mental, subtitle: "Take a quiet moment")
-
-            Picker("Duration", selection: $meditationMinutes) {
-                ForEach(durationPresets, id: \.self) { minutes in
-                    Text("\(minutes) min").tag(minutes)
-                }
-            }
-            .pickerStyle(.segmented)
-            .disabled(engine.isRunning || engine.hasStarted)
+        VStack(spacing: 28) {
+            Label("Quiet moment", systemImage: "figure.mind.and.body")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(accent.opacity(0.14), in: Capsule())
+                .lpWallpaperBacking(in: Capsule())
+            .lpStaggeredAppear(index: 0)
 
             LPFocusTimerRing(
                 phaseColor: accent,
@@ -92,39 +94,38 @@ struct MentalView: View {
                 status: timerStatus,
                 progress: { [engine] in engine.progress(at: $0) }
             )
-            .padding(.vertical, 4)
+            .padding(8)
+            .lpStaggeredAppear(index: 1)
 
-            HStack(spacing: 32) {
-                meditationSecondary("Reset", symbol: "arrow.counterclockwise") {
+            HStack(alignment: .top, spacing: 32) {
+                LPTimerSecondaryControl(title: "Reset", symbol: "arrow.counterclockwise") {
                     engine.reset()
                 }
                 .disabled(!engine.hasStarted)
                 .opacity(engine.hasStarted ? 1 : 0.4)
 
-                Button {
-                    LPHaptics.lightTap()
+                LPTimerPrimaryControl(title: primaryTitle, isRunning: engine.isRunning, color: accent) {
                     if engine.isRunning {
                         engine.pause()
                     } else {
                         engine.start()
                     }
-                } label: {
-                    Image(systemName: engine.isRunning ? "pause.fill" : "play.fill")
-                        .font(.system(size: 30, weight: .semibold))
-                        .foregroundStyle(LPColor.card)
-                        .frame(width: 80, height: 80)
-                        .background(accent, in: Circle())
-                        .shadow(color: accent.opacity(0.3), radius: 12, y: 6)
                 }
-                .buttonStyle(MentalControlStyle())
-                .accessibilityLabel(engine.isRunning ? "Pause" : (engine.hasStarted ? "Resume" : "Start"))
 
-                Color.clear
-                    .frame(width: 80, height: 80)
-                    .accessibilityHidden(true)
+                LPTimerSecondaryControl(title: "Duration", symbol: "clock") {
+                    showingSettings = true
+                }
             }
+            .lpStaggeredAppear(index: 2)
         }
-        .lpCard()
+        .padding(.top, 12)
+        .animation(smooth, value: engine.isRunning)
+        .animation(smooth, value: engine.hasStarted)
+    }
+
+    private var primaryTitle: String {
+        if engine.isRunning { return "Pause" }
+        return engine.hasStarted ? "Resume" : "Start"
     }
 
     private var timerStatus: String {
@@ -151,37 +152,6 @@ struct MentalView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .lpCard()
-    }
-
-    private func meditationSecondary(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button {
-            LPHaptics.lightTap()
-            action()
-        } label: {
-            VStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(LPColor.textPrimary)
-                    .frame(width: 56, height: 56)
-                    .background(LPColor.card, in: Circle())
-                    .overlay { Circle().strokeBorder(LPColor.cardStroke, lineWidth: 1) }
-                Text(title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(LPColor.textSecondary)
-            }
-        }
-        .buttonStyle(MentalControlStyle())
-    }
-
-    private func wireCompletionHandler() {
-        engine.onSessionCompleted = { planned, started, ended in
-            let session = MeditationSession(plannedMinutes: planned, startedAt: started)
-            session.endedAt = ended
-            session.completed = true
-            context.insert(session)
-            try? context.save()
-            LPHaptics.success()
-        }
     }
 }
 
@@ -327,20 +297,46 @@ private struct MentalCalendarCard: View {
     }
 }
 
-private struct MentalControlStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+private struct MeditationSettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(PreferencesStorageKey.meditationMinutes) private var minutes = 10
+    let engine: MeditationEngine
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    private let presets = [5, 10, 15, 20, 30]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DurationRow(title: "Duration", minutes: $minutes, maxMinutes: MeditationEngine.maxMinutes)
+                    Picker("Presets", selection: $minutes) {
+                        ForEach(presets, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Meditation timer")
+                } footer: {
+                    Text("Changes apply the next time you reset or start a session.")
+                        .foregroundStyle(LPColor.textSecondary)
+                }
+            }
+            .onChange(of: minutes) { _, value in engine.configure(minutes: value) }
+            .navigationTitle("Timer")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .lpAreaAccent(.mental)
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
 #Preview {
     NavigationStack {
-        MentalView()
+        MentalView(engine: MeditationEngine())
     }
     .modelContainer(LifePocketSchema.previewContainer)
 }

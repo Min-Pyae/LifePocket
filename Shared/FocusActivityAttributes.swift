@@ -20,4 +20,10 @@ nonisolated struct FocusActivityAttributes: ActivityAttributes {
     }
 
     static let deepLink = URL(string: "lifepocket://focus")!
+    static let meditationDeepLink = URL(string: "lifepocket://meditation")!
+    static let meditationPhase = "meditation"
+
+    static func deepLink(for phase: String) -> URL {
+        phase == meditationPhase ? meditationDeepLink : deepLink
+    }
 }

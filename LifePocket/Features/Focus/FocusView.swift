@@ -102,78 +102,33 @@ struct FocusView: View {
     }
 
     private var controls: some View {
-        HStack(alignment: .top, spacing: 32) {
-            secondaryControl("Reset", symbol: "arrow.counterclockwise") {
+        let isPending = engine.pendingWorkCompletion != nil
+        return HStack(alignment: .top, spacing: 32) {
+            LPTimerSecondaryControl(title: "Reset", symbol: "arrow.counterclockwise") {
                 LPHaptics.stopFocusEndPulses()
                 focus?.cancelWorkEndAlertNotifications()
                 engine.resetToPhase(engine.phase)
             }
-            .disabled(!engine.hasStarted && engine.pendingWorkCompletion == nil)
-            .opacity(engine.hasStarted || engine.pendingWorkCompletion != nil ? 1 : 0.4)
+            .disabled(!engine.hasStarted && !isPending)
+            .opacity(engine.hasStarted || isPending ? 1 : 0.4)
 
-            controlColumn(primaryTitle) {
-                Button {
-                    LPHaptics.lightTap()
-                    if engine.pendingWorkCompletion != nil { return }
-                    if engine.isRunning {
-                        engine.pause()
-                    } else {
-                        engine.start()
-                    }
-                } label: {
-                    Image(systemName: engine.isRunning ? "pause.fill" : "play.fill")
-                        .font(.system(size: 30, weight: .semibold))
-                        .contentTransition(.symbolEffect(.replace))
-                        .offset(x: engine.isRunning ? 0 : 2)
-                        .foregroundStyle(LPColor.card)
-                        .frame(width: 80, height: 80)
-                        .background(phaseColor, in: Circle())
-                        .shadow(color: phaseColor.opacity(0.3), radius: 12, y: 6)
-                        .contentShape(Circle())
+            LPTimerPrimaryControl(title: primaryTitle, isRunning: engine.isRunning, color: phaseColor) {
+                if isPending { return }
+                if engine.isRunning {
+                    engine.pause()
+                } else {
+                    engine.start()
                 }
-                .buttonStyle(FocusControlStyle())
-                .accessibilityLabel(primaryTitle)
-                .disabled(engine.pendingWorkCompletion != nil)
-                .opacity(engine.pendingWorkCompletion == nil ? 1 : 0.4)
             }
+            .disabled(isPending)
+            .opacity(isPending ? 0.4 : 1)
 
-            secondaryControl("Skip", symbol: "forward.end.fill") {
+            LPTimerSecondaryControl(title: "Skip", symbol: "forward.end.fill") {
                 LPHaptics.stopFocusEndPulses()
                 focus?.cancelWorkEndAlertNotifications()
                 engine.skip()
             }
             .accessibilityHint("Moves to the next phase")
-        }
-    }
-
-    private func secondaryControl(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        controlColumn(title) {
-            Button {
-                LPHaptics.lightTap()
-                action()
-            } label: {
-                Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(LPColor.textPrimary)
-                    .frame(width: 56, height: 56)
-                    .background(LPColor.card, in: Circle())
-                    .overlay { Circle().strokeBorder(LPColor.cardStroke, lineWidth: 1) }
-                    .contentShape(Circle())
-            }
-            .buttonStyle(FocusControlStyle())
-            .accessibilityLabel(title)
-        }
-    }
-
-    private func controlColumn<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 8) {
-            content()
-                .frame(width: 80, height: 80)
-            Text(title)
-                .font(.caption.weight(.medium))
-                .lpWallpaperText(LPColor.textSecondary)
-                .contentTransition(.opacity)
-                .accessibilityHidden(true)
         }
     }
 
@@ -243,17 +198,6 @@ struct FocusView: View {
         case .shortBreak: LPColor.money
         case .longBreak: LPColor.coral
         }
-    }
-}
-
-private struct FocusControlStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 

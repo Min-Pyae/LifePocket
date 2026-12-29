@@ -14,12 +14,15 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var pomodoro: PomodoroEngine
     @State private var selectedTab: AppTab = .home
+    @State private var meditation: MeditationEngine
     @State private var showingFocus = false
+    @State private var showingMeditation = false
     private let focus: FocusTimerCoordinator?
 
     init(focus: FocusTimerCoordinator? = nil) {
         self.focus = focus
         _pomodoro = State(initialValue: focus?.engine ?? PomodoroEngine())
+        _meditation = State(initialValue: focus?.meditation ?? MeditationEngine())
     }
 
     var body: some View {
@@ -47,7 +50,7 @@ struct MainTabView: View {
                 .tabItem { Label("Finance", systemImage: "dollarsign.circle") }
                 .tag(AppTab.money)
 
-            LifeHubView()
+            LifeHubView(meditation: meditation, showingMeditation: $showingMeditation)
                 .tabItem { Label("Growth", systemImage: "leaf") }
                 .tag(AppTab.life)
         }
@@ -59,19 +62,25 @@ struct MainTabView: View {
         }
         .onOpenURL { url in
             if url == FocusActivityAttributes.deepLink { showingFocus = true }
+            if url == FocusActivityAttributes.meditationDeepLink { openMeditation() }
         }
         .onChange(of: focus?.wantsFocusTab ?? false, initial: true) { _, wants in
             guard wants else { return }
             showingFocus = true
             focus?.wantsFocusTab = false
         }
-        .onChange(of: pomodoro.pendingWorkCompletion, initial: true) { _, pending in
-            syncFocusEndPulses(isPending: pending != nil)
+        .onChange(of: focus?.wantsMeditation ?? false, initial: true) { _, wants in
+            guard wants else { return }
+            openMeditation()
+            focus?.wantsMeditation = false
+        }
+        .onChange(of: hasPendingEnd, initial: true) { _, pending in
+            syncFocusEndPulses(isPending: pending)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                syncFocusEndPulses(isPending: pomodoro.pendingWorkCompletion != nil)
+                syncFocusEndPulses(isPending: hasPendingEnd)
             case .inactive, .background:
                 LPHaptics.stopFocusEndPulses()
             @unknown default:
@@ -81,11 +90,11 @@ struct MainTabView: View {
         .overlay {
             if !showingFocus { completionOverlay }
         }
-        .animation(.easeOut(duration: 0.25), value: pomodoro.pendingWorkCompletion != nil)
+        .animation(.easeOut(duration: 0.25), value: hasPendingEnd)
         .fullScreenCover(isPresented: $showingFocus) {
             FocusView(engine: pomodoro, focus: focus)
                 .overlay { completionOverlay }
-                .animation(.easeOut(duration: 0.25), value: pomodoro.pendingWorkCompletion != nil)
+                .animation(.easeOut(duration: 0.25), value: hasPendingEnd)
         }
     }
 
@@ -98,7 +107,23 @@ struct MainTabView: View {
                 pomodoro.acknowledgeWorkCompletion()
             }
             .transition(.opacity)
+        } else if let minutes = meditation.pendingCompletion {
+            FocusWorkCompletionOverlay(meditationMinutes: minutes) {
+                LPHaptics.stopFocusEndPulses()
+                meditation.acknowledgeCompletion()
+            }
+            .transition(.opacity)
         }
+    }
+
+    private var hasPendingEnd: Bool {
+        pomodoro.pendingWorkCompletion != nil || meditation.pendingCompletion != nil
+    }
+
+    private func openMeditation() {
+        showingFocus = false
+        selectedTab = .life
+        showingMeditation = true
     }
 
     private func syncFocusEndPulses(isPending: Bool) {

@@ -32,7 +32,7 @@ struct FocusTimerSettingsContent: View {
 }
 
 /// A duration row with a minutes slider, plus an hours slider when `maxHours` is set.
-private struct DurationRow: View {
+struct DurationRow: View {
     let title: String
     @Binding var minutes: Int
     var maxHours = 0
