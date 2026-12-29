@@ -19,6 +19,8 @@ enum PreferencesStore {
 
     static var supportedCurrencyCodes: [String] { LPCurrencyCatalog.supportedCurrencyCodes }
 
+    static let maxBreakMinutes = 60
+
     static func loadFocusSettings() -> PomodoroEngine.Settings {
         let defaults = UserDefaults.standard
         var settings = PomodoroEngine.Settings()
@@ -26,10 +28,10 @@ enum PreferencesStore {
             settings.workMinutes = defaults.integer(forKey: Key.workMinutes)
         }
         if defaults.object(forKey: Key.shortBreakMinutes) != nil {
-            settings.shortBreakMinutes = defaults.integer(forKey: Key.shortBreakMinutes)
+            settings.shortBreakMinutes = min(maxBreakMinutes, max(1, defaults.integer(forKey: Key.shortBreakMinutes)))
         }
         if defaults.object(forKey: Key.longBreakMinutes) != nil {
-            settings.longBreakMinutes = defaults.integer(forKey: Key.longBreakMinutes)
+            settings.longBreakMinutes = min(maxBreakMinutes, max(1, defaults.integer(forKey: Key.longBreakMinutes)))
         }
         if defaults.object(forKey: Key.sessionsUntilLongBreak) != nil {
             settings.sessionsUntilLongBreak = defaults.integer(forKey: Key.sessionsUntilLongBreak)

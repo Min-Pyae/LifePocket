@@ -97,7 +97,7 @@ struct HomeView: View {
                 )
                 StatChip(
                     title: "Focus",
-                    textValue: "\(summary.focusMinutes)m",
+                    durationMinutes: summary.focusMinutes,
                     symbol: "brain.head.profile",
                     tint: LPColor.brand,
                     staggerIndex: 3
@@ -162,6 +162,7 @@ private struct StatChip: View {
     let title: String
     var numericValue: Int?
     var textValue: String?
+    var durationMinutes: Int?
     let symbol: String
     let tint: Color
     let staggerIndex: Int
@@ -177,6 +178,13 @@ private struct StatChip: View {
                         .contentTransition(.numericText())
                 } else if let textValue {
                     Text(textValue)
+                } else if let durationMinutes {
+                    let hours = durationMinutes / 60
+                    let minutes = durationMinutes % 60
+                    (durationPart(hours, unit: "hr") + Text(" ") + durationPart(minutes, unit: "min"))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityLabel("\(hours) hours \(minutes) minutes")
                 }
             }
             .font(.title2.weight(.bold))
@@ -185,6 +193,14 @@ private struct StatChip: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .lpCard()
         .lpStaggeredAppear(index: staggerIndex)
+    }
+
+    /// A prominent number followed by a smaller, quieter unit.
+    private func durationPart(_ value: Int, unit: String) -> Text {
+        Text(verbatim: "\(value)")
+            + Text(verbatim: "\u{2009}\(unit)")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(LPColor.textSecondary)
     }
 }
 

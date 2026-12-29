@@ -11,6 +11,8 @@ import SwiftData
 @main
 struct LifePocketApp: App {
     private let container: ModelContainer
+    @State private var focus: FocusTimerCoordinator
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         LPAppearance.configure()
@@ -19,12 +21,21 @@ struct LifePocketApp: App {
         } catch {
             fatalError("Could not initialize storage: \(error)")
         }
+        StarterContent.seedIfFirstLaunch(into: container.mainContext)
+        _focus = State(initialValue: FocusTimerCoordinator(context: container.mainContext))
     }
 
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            MainTabView(focus: focus)
                 .lpAppearanceMode()
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            switch phase {
+            case .active: focus.sceneDidBecomeActive()
+            case .background: focus.sceneDidEnterBackground()
+            default: break
+            }
         }
         .modelContainer(container)
     }

@@ -11,8 +11,15 @@ private enum AppTab: Hashable {
 }
 
 struct MainTabView: View {
-    @State private var pomodoro = PomodoroEngine()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var pomodoro: PomodoroEngine
     @State private var selectedTab: AppTab = .home
+    private let focus: FocusTimerCoordinator?
+
+    init(focus: FocusTimerCoordinator? = nil) {
+        self.focus = focus
+        _pomodoro = State(initialValue: focus?.engine ?? PomodoroEngine())
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -28,7 +35,7 @@ struct MainTabView: View {
                 .tabItem { Label("Habits", systemImage: "repeat.circle") }
                 .tag(AppTab.habits)
 
-            FocusView(engine: pomodoro)
+            FocusView(engine: pomodoro, focus: focus)
                 .tabItem { Label("Focus", systemImage: "timer") }
                 .tag(AppTab.focus)
 
@@ -42,6 +49,46 @@ struct MainTabView: View {
         .onAppear {
             PreferencesStore.applyFocusSettings(to: pomodoro)
         }
+        .onOpenURL { url in
+            if url == FocusActivityAttributes.deepLink { selectedTab = .focus }
+        }
+        .onChange(of: focus?.wantsFocusTab ?? false, initial: true) { _, wants in
+            guard wants else { return }
+            selectedTab = .focus
+            focus?.wantsFocusTab = false
+        }
+        .onChange(of: pomodoro.pendingWorkCompletion, initial: true) { _, pending in
+            syncFocusEndPulses(isPending: pending != nil)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                syncFocusEndPulses(isPending: pomodoro.pendingWorkCompletion != nil)
+            case .inactive, .background:
+                LPHaptics.stopFocusEndPulses()
+            @unknown default:
+                break
+            }
+        }
+        .overlay {
+            if let next = pomodoro.pendingWorkCompletion {
+                FocusWorkCompletionOverlay(nextPhase: next) {
+                    LPHaptics.stopFocusEndPulses()
+                    focus?.cancelWorkEndAlertNotifications()
+                    pomodoro.acknowledgeWorkCompletion()
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: pomodoro.pendingWorkCompletion != nil)
+    }
+
+    private func syncFocusEndPulses(isPending: Bool) {
+        guard scenePhase == .active, isPending else {
+            LPHaptics.stopFocusEndPulses()
+            return
+        }
+        LPHaptics.startFocusEndPulses()
     }
 }
 

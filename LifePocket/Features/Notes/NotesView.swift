@@ -10,7 +10,12 @@ struct NotesView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Note.updatedAt, order: .reverse) private var notes: [Note]
     @State private var search = ""
-    @State private var selectedNote: Note?
+    @State private var editor: EditorTarget?
+
+    private struct EditorTarget: Identifiable {
+        let id = UUID()
+        let note: Note?
+    }
 
     private var filtered: [Note] {
         guard !search.isEmpty else { return sortedNotes }
@@ -40,7 +45,7 @@ struct NotesView: View {
                 List {
                     ForEach(filtered) { note in
                         Button {
-                            selectedNote = note
+                            editor = EditorTarget(note: note)
                         } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
@@ -59,7 +64,7 @@ struct NotesView: View {
                                         .foregroundStyle(LPColor.textSecondary)
                                         .lineLimit(2)
                                 }
-                                Text(note.updatedAt, style: .relative)
+                                Text(note.updatedAt.formatted(date: .abbreviated, time: .shortened))
                                     .font(.caption2)
                                     .foregroundStyle(LPColor.textSecondary.opacity(0.8))
                             }
@@ -81,16 +86,15 @@ struct NotesView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    let note = Note()
-                    context.insert(note)
-                    selectedNote = note
+                    editor = EditorTarget(note: nil)
                 } label: {
                     Image(systemName: "square.and.pencil")
                 }
+                .accessibilityLabel("New note")
             }
         }
-        .sheet(item: $selectedNote) { note in
-            NoteDetailSheet(note: note)
+        .sheet(item: $editor) { target in
+            NoteDetailSheet(note: target.note)
         }
         .lpAreaAccent(.notes)
     }
@@ -103,30 +107,65 @@ struct NotesView: View {
 }
 
 private struct NoteDetailSheet: View {
+    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @Bindable var note: Note
+
+    private let note: Note?
+    @State private var title: String
+    @State private var text: String
+    @State private var pinned: Bool
+
+    init(note: Note?) {
+        self.note = note
+        _title = State(initialValue: note?.title ?? "")
+        _text = State(initialValue: note?.body ?? "")
+        _pinned = State(initialValue: note?.pinned ?? false)
+    }
+
+    private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var contentChanged: Bool {
+        trimmedTitle != (note?.title ?? "") || trimmedText != (note?.body ?? "")
+    }
+    private var hasChanges: Bool { contentChanged || pinned != (note?.pinned ?? false) }
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Title", text: $note.title)
-                Toggle("Pin", isOn: $note.pinned)
+                TextField("Title", text: $title)
+                Toggle("Pin", isOn: $pinned)
                     .tint(LPColor.coral)
-                TextField("Write your note…", text: $note.body, axis: .vertical)
+                TextField("Write your note…", text: $text, axis: .vertical)
                     .lineLimit(5...20)
             }
-            .navigationTitle("Note")
+            .navigationTitle(note == nil ? "New Note" : "Note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        note.touch()
-                        dismiss()
-                    }
+                    Button("Save", action: save)
+                        .disabled(trimmedTitle.isEmpty && trimmedText.isEmpty)
                 }
             }
             .lpAreaAccent(.notes)
         }
+        .interactiveDismissDisabled(hasChanges)
+    }
+
+    private func save() {
+        guard !(trimmedTitle.isEmpty && trimmedText.isEmpty) else { return }
+        if let note {
+            if contentChanged { note.touch() }
+            note.title = trimmedTitle
+            note.body = trimmedText
+            note.pinned = pinned
+        } else {
+            context.insert(Note(title: trimmedTitle, body: trimmedText, pinned: pinned))
+        }
+        try? context.save()
+        dismiss()
     }
 }
 
