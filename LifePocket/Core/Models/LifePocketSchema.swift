@@ -15,13 +15,11 @@ enum LifePocketSchema {
         Habit.self,
         HabitLog.self,
         FinanceEntry.self,
-        HealthMetric.self,
         FocusSession.self,
         MeditationSession.self,
         Goal.self,
         GoalMilestone.self,
         Affirmation.self,
-        WeeklyReview.self,
     ]
 
     static func makeContainer() throws -> ModelContainer {

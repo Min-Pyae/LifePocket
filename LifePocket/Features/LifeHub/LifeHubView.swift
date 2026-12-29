@@ -13,7 +13,7 @@ struct LifeHubView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                LPSection("Personal Goal") {
                     hubLink(index: 0, destination: GoalsView()) {
                         HubRow(
                             area: .goals,
@@ -22,17 +22,10 @@ struct LifeHubView: View {
                             symbol: "target"
                         )
                     }
+                }
 
-                    hubLink(index: 1, destination: WeeklyReviewView()) {
-                        HubRow(
-                            area: .review,
-                            title: "Weekly Review",
-                            subtitle: "Look back on wins and plan ahead",
-                            symbol: "calendar.badge.checkmark"
-                        )
-                    }
-
-                    hubLink(index: 2, destination: ReadingListView()) {
+                LPSection("Reading") {
+                    hubLink(index: 1, destination: ReadingListView()) {
                         HubRow(
                             area: .reading,
                             title: "Reading List",
@@ -42,16 +35,7 @@ struct LifeHubView: View {
                     }
                 }
 
-                Section {
-                    hubLink(index: 3, destination: HealthView()) {
-                        HubRow(
-                            area: .health,
-                            title: "Health",
-                            subtitle: "Water, sleep, mood, steps",
-                            symbol: "heart.text.square"
-                        )
-                    }
-
+                LPSection("Mental") {
                     // Driven by state so a notification or Live Activity can open this screen.
                     Button { showingMeditation = true } label: {
                         HStack {
@@ -67,12 +51,12 @@ struct LifeHubView: View {
                                 .foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())
-                        .lpStaggeredAppear(index: 4)
+                        .lpStaggeredAppear(index: 2)
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(LPColor.card)
 
-                    hubLink(index: 5, destination: AffirmationsView()) {
+                    hubLink(index: 3, destination: AffirmationsView()) {
                         HubRow(
                             area: .affirmations,
                             title: "Affirmations",

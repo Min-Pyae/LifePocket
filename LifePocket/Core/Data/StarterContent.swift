@@ -50,7 +50,6 @@ enum StarterContent {
             && context.fetchCount(FetchDescriptor<Note>()) == 0
             && context.fetchCount(FetchDescriptor<JournalEntry>()) == 0
             && context.fetchCount(FetchDescriptor<FinanceEntry>()) == 0
-            && context.fetchCount(FetchDescriptor<HealthMetric>()) == 0
             && context.fetchCount(FetchDescriptor<FocusSession>()) == 0
     }
 }

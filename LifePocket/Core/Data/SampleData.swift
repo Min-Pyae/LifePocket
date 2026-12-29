@@ -51,8 +51,5 @@ enum SampleData {
         context.insert(FinanceEntry(title: "Groceries", amount: 68.20, kind: .expense, category: "Home", date: dayOffset(-4)))
         context.insert(FinanceEntry(title: "Paycheck", amount: 1200, kind: .income, category: "Salary", date: dayOffset(-3)))
         context.insert(FinanceEntry(title: "Streaming", amount: 12.99, kind: .expense, category: "Fun", date: dayOffset(-6)))
-
-        context.insert(HealthMetric(kind: .water, value: 6))
-        context.insert(HealthMetric(kind: .mood, value: 4))
     }
 }
