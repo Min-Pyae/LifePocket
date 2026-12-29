@@ -17,7 +17,6 @@ enum LPHaptics {
 
     /// A full vibration for the end of a timer.
     static func timerEnded() {
-        LPFocusAlarmSound.play()
         guard PreferencesStore.hapticsEnabled else { return }
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
     }
@@ -37,7 +36,7 @@ enum LPHaptics {
     static func stopFocusEndPulses() {
         focusEndPulseTimer?.invalidate()
         focusEndPulseTimer = nil
-        LPFocusAlarmSound.stop()
+        LPFocusAlarmSound.stopAlarmLoop()
     }
 
     static func lightTap() {

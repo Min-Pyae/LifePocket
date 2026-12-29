@@ -84,10 +84,12 @@ struct MainTabView: View {
     }
 
     private func syncFocusEndPulses(isPending: Bool) {
-        guard scenePhase == .active, isPending else {
+        guard isPending else {
             LPHaptics.stopFocusEndPulses()
             return
         }
+        LPFocusAlarmSound.startAlarmLoop()
+        guard scenePhase == .active else { return }
         LPHaptics.startFocusEndPulses()
     }
 }

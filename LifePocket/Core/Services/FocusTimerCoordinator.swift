@@ -24,13 +24,11 @@ final class FocusTimerCoordinator {
 
     private static let storageKey = "lp.focus.snapshot"
     fileprivate static let notificationID = "lp.focus.finished"
-    private static let pulseIDPrefix = "lp.focus.finished.pulse."
-    /// Local notification cap is 64; keep a repeating alert chain within that budget.
-    private static let workEndPulseCount = 48
-    private static let workEndPulseInterval: TimeInterval = 1.25
+    /// Follow-up reminders scheduled by earlier builds, cleared so none of them still fire.
+    private static let legacyReminderIDs = (0..<48).map { "lp.focus.finished.pulse.\($0)" }
 
     static func workEndNotificationIdentifiers() -> [String] {
-        [notificationID] + (0..<workEndPulseCount).map { "\(pulseIDPrefix)\($0)" }
+        [notificationID] + legacyReminderIDs
     }
 
     func cancelWorkEndAlertNotifications() {
@@ -48,6 +46,7 @@ final class FocusTimerCoordinator {
             self?.engine.refresh()
         }
         UNUserNotificationCenter.current().delegate = notificationDelegate
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.legacyReminderIDs)
 
         engine.onSessionFinished = { [weak self] phase, minutes, endedAt in
             self?.record(phase: phase, minutes: minutes, endedAt: endedAt)
@@ -70,8 +69,13 @@ final class FocusTimerCoordinator {
     }
 
     func sceneDidEnterBackground() {
-        // Keeps the app alive briefly so a session ending soon after leaving still closes its Live Activity.
-        guard engine.isRunning, backgroundTask == .invalid else { return }
+        sync()
+        beginBackgroundTaskIfNeeded()
+    }
+
+    private func beginBackgroundTaskIfNeeded() {
+        let needsTask = engine.isRunning || engine.pendingWorkCompletion != nil
+        guard needsTask, backgroundTask == .invalid else { return }
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "FocusTimer") { [weak self] in
             self?.endBackgroundTask()
         }
@@ -90,6 +94,11 @@ final class FocusTimerCoordinator {
             session.endedAt = endedAt
             context.insert(session)
             try? context.save()
+
+            if UIApplication.shared.applicationState != .active {
+                LPFocusAlarmSound.startAlarmLoop()
+                beginBackgroundTaskIfNeeded()
+            }
         }
 
         if phase != .work,
@@ -119,7 +128,13 @@ final class FocusTimerCoordinator {
                 pendingWorkEnd: pendingWorkEnd,
                 isForeground: isForeground
             )
-            if state?.isPaused ?? true { self?.endBackgroundTask() }
+            if pendingWorkEnd {
+                LPFocusAlarmSound.startAlarmLoop()
+                self?.beginBackgroundTaskIfNeeded()
+            } else if !pendingWorkEnd {
+                LPFocusAlarmSound.stopAlarmLoop()
+            }
+            if (state?.isPaused ?? true) && !pendingWorkEnd { self?.endBackgroundTask() }
         }
     }
 
@@ -161,63 +176,29 @@ final class FocusTimerCoordinator {
     ) async {
         let center = UNUserNotificationCenter.current()
 
-        if pendingWorkEnd {
-            if isForeground {
-                center.removePendingNotificationRequests(withIdentifiers: workEndNotificationIdentifiers())
-            } else {
-                await scheduleWorkEndPulseNotifications(anchor: Date(), center: center)
-            }
-            return
+        // In the background a just-finished session must keep its notification, since that is the alert.
+        if isForeground || state != nil {
+            center.removePendingNotificationRequests(withIdentifiers: [notificationID])
         }
 
-        center.removePendingNotificationRequests(withIdentifiers: workEndNotificationIdentifiers())
-
-        guard let state, !state.isPaused else { return }
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        guard !pendingWorkEnd, let state, !state.isPaused else { return }
+        guard (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) == true else { return }
 
         let delay = state.endDate.timeIntervalSinceNow
         guard delay > 0 else { return }
 
-        if state.phase == FocusPhaseKind.work.rawValue {
-            await scheduleWorkEndPulseNotifications(anchor: state.endDate, center: center)
-            return
-        }
-
         let content = UNMutableNotificationContent()
-        content.title = "Break is over"
-        content.body = "Ready for your next focus session?"
-        content.sound = .default
+        if state.phase == FocusPhaseKind.work.rawValue {
+            content.title = "Focus session complete"
+            content.body = "Open Life Pocket to start your break."
+            content.sound = LPFocusAlarmSound.notificationSound
+        } else {
+            content.title = "Break is over"
+            content.body = "Ready for your next focus session?"
+            content.sound = .default
+        }
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
         try? await center.add(UNNotificationRequest(identifier: notificationID, content: content, trigger: trigger))
-    }
-
-    /// Schedules the first alert at `anchor`, then follow-ups every `workEndPulseInterval` (sound → vibration on device).
-    private static func scheduleWorkEndPulseNotifications(anchor: Date, center: UNUserNotificationCenter) async {
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
-
-        center.removePendingNotificationRequests(withIdentifiers: workEndNotificationIdentifiers())
-
-        for index in 0..<workEndPulseCount {
-            let fireDelay = anchor.addingTimeInterval(TimeInterval(index) * workEndPulseInterval).timeIntervalSinceNow
-            guard fireDelay > 0 else { continue }
-
-            let content = UNMutableNotificationContent()
-            if index == 0 {
-                content.title = "Focus session complete"
-                content.body = "Open LifePocket to start your break."
-            } else {
-                content.title = "Focus session complete"
-                content.body = "Tap to open LifePocket."
-            }
-            content.sound = LPFocusAlarmSound.notificationSound
-            if #available(iOS 15.0, *) {
-                content.interruptionLevel = .timeSensitive
-            }
-
-            let identifier = index == 0 ? notificationID : "\(pulseIDPrefix)\(index - 1)"
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, fireDelay), repeats: false)
-            try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
-        }
     }
 }
 
@@ -231,8 +212,14 @@ private nonisolated final class FocusNotificationDelegate: NSObject, UNUserNotif
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        // The app vibrates on its own while it's open.
-        completionHandler([])
+        if notification.request.identifier.hasPrefix("lp.focus.finished") {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { LPFocusAlarmSound.startAlarmLoop() }
+                completionHandler([.sound, .banner])
+            }
+            return
+        }
+        completionHandler([.banner, .sound])
     }
 
     func userNotificationCenter(
