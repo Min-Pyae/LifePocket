@@ -29,6 +29,9 @@ struct CombinedTabView: View {
 
     @AppStorage private var selection: String
     @Namespace private var underline
+    @AppStorage(PreferencesStorageKey.wallpaper) private var wallpaperRaw = LPWallpaper.initial.rawValue
+
+    private var hasWallpaper: Bool { LPWallpaper.stored(wallpaperRaw) != .none }
 
     init(title: String, pages: [CombinedTabPage]) {
         self.title = title
@@ -87,8 +90,11 @@ struct CombinedTabView: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(.horizontal)
-        .background(alignment: .bottom) { Divider() }
-        .lpWallpaperBacking(in: Rectangle(), opacity: 0.6)
+        .padding(.horizontal, hasWallpaper ? 12 : 16)
+        .padding(.bottom, hasWallpaper ? 6 : 0)
+        .background(alignment: .bottom) { if !hasWallpaper { Divider() } }
+        .lpWallpaperBacking(in: RoundedRectangle(cornerRadius: LPTheme.cornerRadius, style: .continuous))
+        .padding(.horizontal, hasWallpaper ? 16 : 0)
+        .padding(.bottom, hasWallpaper ? 8 : 0)
     }
 }

@@ -39,6 +39,7 @@ struct BookDetailView: View {
         }
         .lpScreenBackground()
         .navigationBarTitleDisplayMode(.inline)
+        .lpWallpaperBars()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -50,7 +51,7 @@ struct BookDetailView: View {
                     }
                     Button("Delete", systemImage: "trash", role: .destructive) { showingDelete = true }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "ellipsis.circle").lpWallpaperText()
                 }
                 .accessibilityLabel("Book options")
             }
@@ -89,11 +90,11 @@ struct BookDetailView: View {
                 .padding(.bottom, 12)
             Text(book.title)
                 .font(.system(.title2, design: .serif, weight: .bold))
-                .foregroundStyle(LPColor.textPrimary)
+                .lpWallpaperText(LPColor.textPrimary)
             if !book.author.isEmpty {
                 Text(book.author)
                     .font(.subheadline)
-                    .foregroundStyle(LPColor.textSecondary)
+                    .lpWallpaperText(LPColor.textSecondary)
             }
             Label(book.status.label, systemImage: book.status.symbol)
                 .font(.caption.weight(.semibold))

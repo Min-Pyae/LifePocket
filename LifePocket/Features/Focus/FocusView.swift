@@ -54,7 +54,7 @@ struct FocusView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { dismiss() } label: {
-                        Image(systemName: "chevron.down")
+                        Image(systemName: "chevron.down").lpWallpaperText()
                     }
                     .accessibilityLabel("Close focus timer")
                 }
@@ -62,7 +62,7 @@ struct FocusView: View {
                     Button {
                         showingSettings = true
                     } label: {
-                        Image(systemName: "slider.horizontal.3")
+                        Image(systemName: "slider.horizontal.3").lpWallpaperText()
                     }
                     .accessibilityLabel("Timer settings")
                 }
@@ -171,7 +171,7 @@ struct FocusView: View {
                 .frame(width: 80, height: 80)
             Text(title)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(LPColor.textSecondary)
+                .lpWallpaperText(LPColor.textSecondary)
                 .contentTransition(.opacity)
                 .accessibilityHidden(true)
         }
@@ -198,7 +198,7 @@ struct FocusView: View {
 
             Text(sessionSummary)
                 .font(.subheadline)
-                .foregroundStyle(LPColor.textSecondary)
+                .lpWallpaperText(LPColor.textSecondary)
                 .contentTransition(.numericText())
         }
         .animation(smooth, value: engine.completedWorkSessions)

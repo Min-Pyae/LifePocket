@@ -41,6 +41,8 @@ struct NotesView: View {
                     message: "Pin ideas you want close at hand.",
                     area: .notes
                 )
+            } else if filtered.isEmpty {
+                LPEmptyState.search(search, area: .notes)
             } else {
                 List {
                     ForEach(filtered) { note in

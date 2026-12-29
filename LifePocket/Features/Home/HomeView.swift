@@ -9,7 +9,7 @@ import SwiftData
 struct HomeView: View {
     @Bindable var pomodoro: PomodoroEngine
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceRaw = LPAppearanceMode.system.rawValue
+    @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceRaw = LPAppearanceMode.initial.rawValue
 
     @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
@@ -52,7 +52,7 @@ struct HomeView: View {
                         appearanceRaw = next.rawValue
                     } label: {
                         Image(systemName: colorScheme == .dark ? "sun.max" : "moon")
-                            .foregroundStyle(LPColor.textSecondary)
+                            .lpWallpaperText(LPColor.textSecondary)
                             .contentTransition(.symbolEffect(.replace))
                     }
                     .buttonStyle(.lpPressable)
@@ -63,7 +63,7 @@ struct HomeView: View {
                         SettingsView(engine: pomodoro)
                     } label: {
                         Image(systemName: "gearshape")
-                            .foregroundStyle(LPColor.textSecondary)
+                            .lpWallpaperText(LPColor.textSecondary)
                     }
                     .buttonStyle(.lpPressable)
                 }
@@ -79,9 +79,10 @@ struct HomeView: View {
                 .foregroundStyle(LPColor.textPrimary)
             Text("Your daily wins in one place.")
                 .font(.subheadline)
-                .foregroundStyle(LPColor.textSecondary)
+                .lpWallpaperText(LPColor.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .lpOnWallpaper()
     }
 
     @ViewBuilder
@@ -147,11 +148,12 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Keep going")
                 .font(.headline)
-                .foregroundStyle(LPColor.textPrimary)
+                .lpWallpaperText(LPColor.textPrimary)
             if habits.isEmpty && todos.filter({ !$0.isCompleted }).isEmpty {
                 Text("Add a habit or task to start stacking wins.")
                     .font(.subheadline)
                     .foregroundStyle(LPColor.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .lpCard()
             } else {
                 VStack(spacing: 0) {

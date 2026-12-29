@@ -117,20 +117,7 @@ struct TodoListView: View {
     }
 
     private var filterEmptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: filterEmptySymbol)
-                .font(.largeTitle)
-                .foregroundStyle(LPColor.tasks)
-            Text(filterEmptyTitle)
-                .font(.headline)
-                .foregroundStyle(LPColor.textPrimary)
-            Text(filterEmptyMessage)
-                .font(.subheadline)
-                .foregroundStyle(LPColor.textSecondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(32)
-        .lpStaggeredAppear(index: 0)
+        LPEmptyState(symbol: filterEmptySymbol, title: filterEmptyTitle, message: filterEmptyMessage, area: .tasks)
     }
 
     private var filterEmptySymbol: String {

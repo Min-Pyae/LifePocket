@@ -55,32 +55,20 @@ struct ReadingListView: View {
     var body: some View {
         Group {
             if books.isEmpty {
-                VStack(spacing: 0) {
-                    LPEmptyState(
-                        symbol: "books.vertical",
-                        title: "Your shelf is empty",
-                        message: "Add the books you're reading and the ones you can't wait to start.",
-                        area: .reading
-                    )
-                    Button {
-                        showingAdd = true
-                    } label: {
-                        Label("Add your first book", systemImage: "plus")
-                            .font(.headline)
-                            .foregroundStyle(LPColor.card)
-                            .padding(.horizontal, 22)
-                            .padding(.vertical, 12)
-                            .background(tint, in: Capsule())
-                    }
-                    .buttonStyle(.lpPressable)
-                }
+                LPEmptyState(
+                    symbol: "books.vertical",
+                    title: "Your shelf is empty",
+                    message: "Add the books you're reading and the ones you can't wait to start.",
+                    area: .reading,
+                    actionTitle: "Add your first book"
+                ) { showingAdd = true }
             } else {
                 list
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .lpScreenBackground()
-        .navigationTitle("Reading List")
+        .lpPushedTitle("Reading List")
         .lpSkyNavigationBar()
         .searchable(text: $search, prompt: "Search title, author, or genre")
         .navigationDestination(item: $selectedBook) { BookDetailView(book: $0) }
@@ -92,13 +80,13 @@ struct ReadingListView: View {
                             ForEach(SortOrder.allCases) { Text($0.rawValue).tag($0) }
                         }
                     } label: {
-                        Image(systemName: "arrow.up.arrow.down")
+                        Image(systemName: "arrow.up.arrow.down").lpWallpaperText()
                     }
                     .accessibilityLabel("Sort books")
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button { showingAdd = true } label: { Image(systemName: "plus") }
+                Button { showingAdd = true } label: { Image(systemName: "plus").lpWallpaperText() }
                     .accessibilityLabel("Add book")
             }
         }
@@ -123,7 +111,7 @@ struct ReadingListView: View {
             }
 
             if isOverview, !reading.isEmpty {
-                Section("Currently reading") {
+                LPSection("Currently reading") {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 16) {
                             ForEach(reading) { book in
@@ -141,22 +129,21 @@ struct ReadingListView: View {
 
             if listed.isEmpty {
                 if !search.isEmpty {
-                    ContentUnavailableView.search(text: search).bareRow()
+                    LPEmptyState.search(search, area: .reading)
+                        .frame(maxWidth: .infinity)
+                        .bareRow()
                 } else if let shelf {
-                    VStack(spacing: 8) {
-                        Image(systemName: shelf.symbol)
-                            .font(.title)
-                            .foregroundStyle(tint)
-                        Text("No books on this shelf yet")
-                            .font(.subheadline)
-                            .foregroundStyle(LPColor.textSecondary)
-                    }
+                    LPEmptyState(
+                        symbol: shelf.symbol,
+                        title: "Nothing here yet",
+                        message: "Books on this shelf will show up here.",
+                        area: .reading
+                    )
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 32)
                     .bareRow()
                 }
             } else {
-                Section(isOverview ? "Library" : (shelf?.label ?? "Results")) {
+                LPSection(isOverview ? "Library" : (shelf?.label ?? "Results")) {
                     ForEach(listed) { book in
                         Button { selectedBook = book } label: { BookRow(book: book) }
                             .listRowBackground(LPColor.card)
@@ -271,12 +258,12 @@ struct ReadingListView: View {
                     .padding(.top, 2)
                 Text("\(book.progress.formatted(.percent.precision(.fractionLength(0)))) · \(book.pagesLeft) left")
                     .font(.caption)
-                    .foregroundStyle(LPColor.textSecondary)
+                    .lpWallpaperText(LPColor.textSecondary)
                     .lineLimit(1)
             } else {
                 Text("In progress")
                     .font(.caption)
-                    .foregroundStyle(LPColor.textSecondary)
+                    .lpWallpaperText(LPColor.textSecondary)
             }
         }
         .frame(width: 110)

@@ -54,11 +54,11 @@ struct JournalView: View {
                     area: .journal
                 )
             } else if filtered.isEmpty {
-                ContentUnavailableView.search(text: search)
+                LPEmptyState.search(search, area: .journal)
             } else {
                 List {
                     ForEach(months) { month in
-                        Section(month.id.formatted(.dateTime.month(.wide).year())) {
+                        LPSection(month.id.formatted(.dateTime.month(.wide).year())) {
                             ForEach(month.entries) { entry in
                                 Button {
                                     editor = EditorTarget(entry: entry)

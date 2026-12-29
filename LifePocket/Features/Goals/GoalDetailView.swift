@@ -76,13 +76,13 @@ struct GoalDetailView: View {
                     }
                     .listRowBackground(LPColor.card)
                 } header: {
-                    Text("Progress")
+                    Text("Progress").lpWallpaperText()
                 } footer: {
-                    Text("Add milestones to track progress automatically.")
+                    Text("Add milestones to track progress automatically.").lpWallpaperText()
                 }
             }
 
-            Section("Milestones") {
+            LPSection("Milestones") {
                 ForEach(goal.sortedMilestones) { milestone in
                     milestoneRow(milestone)
                         .listRowBackground(LPColor.card)

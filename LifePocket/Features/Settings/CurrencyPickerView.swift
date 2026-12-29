@@ -25,7 +25,7 @@ struct CurrencyPickerView: View {
     var body: some View {
         List {
             ForEach(filteredGroups) { group in
-                Section(group.title) {
+                LPSection(group.title) {
                     ForEach(group.codes, id: \.self) { code in
                         Button {
                             selection = code

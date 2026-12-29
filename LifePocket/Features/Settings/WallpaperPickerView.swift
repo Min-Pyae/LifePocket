@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct WallpaperPickerView: View {
-    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = ""
+    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = LPWallpaper.initial.rawValue
     @AppStorage(PreferencesStorageKey.wallpaperFade) private var fade = LPWallpaper.defaultFade
     @AppStorage(PreferencesStorageKey.backgroundColor) private var colorRaw = ""
 
@@ -20,11 +20,18 @@ struct WallpaperPickerView: View {
                         colorPicker
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Fade").font(.headline)
-                            Slider(value: $fade, in: LPWallpaper.fadeRange) {
-                                Text("Wallpaper fade")
+                            HStack {
+                                Text("Dim").font(.headline)
+                                Spacer()
+                                Text(fade, format: .percent.precision(.fractionLength(0)))
+                                    .font(.subheadline)
+                                    .monospacedDigit()
+                                    .foregroundStyle(LPColor.textSecondary)
                             }
-                            Text("A higher fade makes text easier to read.")
+                            Slider(value: $fade, in: LPWallpaper.fadeRange) {
+                                Text("Wallpaper dimming")
+                            }
+                            Text("Dim the wallpaper to make text easier to read.")
                                 .font(.caption)
                                 .foregroundStyle(LPColor.textSecondary)
                         }
@@ -117,11 +124,8 @@ struct WallpaperPickerView: View {
                     .contentShape(shape)
                 Text(wallpaper.title)
                     .font(.caption.weight(isSelected ? .semibold : .regular))
-                    .foregroundStyle(LPColor.textPrimary)
+                    .lpWallpaperText(LPColor.textPrimary)
                     .lineLimit(1)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .lpWallpaperBacking(in: Capsule())
             }
         }
         .buttonStyle(.lpPressable)

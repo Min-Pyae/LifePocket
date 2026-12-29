@@ -102,6 +102,7 @@ struct FinanceView: View {
             }
         }
         .pickerStyle(.segmented)
+        .lpWallpaperBacking(in: Capsule())
         .onChange(of: period) { _, _ in anchor = Date() }
     }
 
@@ -136,7 +137,8 @@ struct FinanceView: View {
             .disabled(!FinanceAnalytics.canStepForward(scope: scope))
             .opacity(FinanceAnalytics.canStepForward(scope: scope) ? 1 : 0.35)
         }
-        .foregroundStyle(LPColor.textSecondary)
+        .lpWallpaperText(LPColor.textSecondary)
+        .lpOnWallpaper(shadow: false)
     }
 
     private var summaryRow: some View {
@@ -259,6 +261,7 @@ struct FinanceView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .lpCard()
     }
 }

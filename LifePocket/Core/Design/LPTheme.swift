@@ -158,7 +158,7 @@ enum LPBackgroundStyle {
 }
 
 private struct LPEmbeddedBackground: View {
-    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = ""
+    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = LPWallpaper.initial.rawValue
     @AppStorage(PreferencesStorageKey.backgroundColor) private var colorRaw = ""
     var alwaysFilled = false
 
@@ -170,11 +170,26 @@ private struct LPEmbeddedBackground: View {
 }
 
 private struct LPNavigationBarStyle: ViewModifier {
-    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = ""
+    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = LPWallpaper.initial.rawValue
     @AppStorage(PreferencesStorageKey.backgroundColor) private var colorRaw = ""
 
     func body(content: Content) -> some View {
-        content.toolbarBackground(LPWallpaper.stored(raw) == .none ? LPBackgroundColor.stored(colorRaw).color : Color.clear, for: .navigationBar)
+        let active = LPWallpaper.stored(raw) != .none
+        content
+            .toolbarBackground(active ? Color.clear : LPBackgroundColor.stored(colorRaw).color, for: .navigationBar)
+            .toolbarColorScheme(active ? .dark : nil, for: .navigationBar)
+            .toolbarColorScheme(active ? .dark : nil, for: .tabBar)
+    }
+}
+
+private struct LPWallpaperBarsStyle: ViewModifier {
+    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = LPWallpaper.initial.rawValue
+
+    func body(content: Content) -> some View {
+        let scheme: ColorScheme? = LPWallpaper.stored(raw) == .none ? nil : .dark
+        content
+            .toolbarColorScheme(scheme, for: .navigationBar)
+            .toolbarColorScheme(scheme, for: .tabBar)
     }
 }
 
@@ -206,6 +221,10 @@ extension View {
             .background { LPEmbeddedBackground() }
     }
 
+    func lpWallpaperBars() -> some View {
+        modifier(LPWallpaperBarsStyle())
+    }
+
     func lpSkyNavigationBar() -> some View {
         modifier(LPNavigationBarStyle())
     }
@@ -218,21 +237,55 @@ struct LPEmptyState: View {
     let title: String
     let message: String
     var area: LPArea = .home
+    var actionTitle: String?
+    var action: (() -> Void)?
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    static func search(_ text: String, area: LPArea) -> LPEmptyState {
+        LPEmptyState(
+            symbol: "magnifyingglass",
+            title: "No results",
+            message: "Nothing matches “\(text)”. Try a different search.",
+            area: area
+        )
+    }
 
     var body: some View {
-        VStack(spacing: 16) {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        VStack(spacing: 20) {
             LPAnimatedEmptyIcon(symbol: symbol, tint: area.accent)
-            VStack(spacing: 6) {
+                .frame(height: 56)
+            VStack(spacing: 8) {
                 Text(title)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(LPColor.textPrimary)
                 Text(message)
                     .font(.subheadline)
                     .foregroundStyle(LPColor.textSecondary)
-                    .multilineTextAlignment(.center)
+                    .lineLimit(5)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if let actionTitle, let action {
+                Button(action: action) {
+                    Label(actionTitle, systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(LPColor.card)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                        .background(area.accent, in: Capsule())
+                }
+                .buttonStyle(.lpPressable)
             }
         }
-        .padding(32)
+        .padding(24)
+        .frame(maxWidth: 280, minHeight: 280)
+        .background(LPColor.card, in: shape)
+        .overlay { shape.strokeBorder(LPColor.cardStroke, lineWidth: 1) }
+        .shadow(color: .black.opacity(colorScheme == .light ? 0.06 : 0), radius: 10, y: 4)
+        .padding(24)
         .lpStaggeredAppear(index: 0)
     }
 }

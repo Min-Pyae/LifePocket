@@ -97,7 +97,7 @@ struct WeeklyReviewView: View {
                     let others = reviews.filter { $0 !== review }
                     if !others.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Other reviews").font(.headline)
+                            Text("Other reviews").font(.headline).lpWallpaperText(LPColor.textPrimary)
                             VStack(spacing: 0) {
                                 ForEach(others) { other in
                                     if other !== others.first { Divider() }
@@ -130,7 +130,7 @@ struct WeeklyReviewView: View {
             }
         }
         .lpScreenBackground()
-        .navigationTitle("Weekly Review")
+        .lpPushedTitle("Weekly Review")
         .lpSkyNavigationBar()
         .toolbar {
             if review != nil {
@@ -150,10 +150,10 @@ struct WeeklyReviewView: View {
             arrow("chevron.left", label: "Previous week", by: -1)
             Spacer()
             VStack(spacing: 2) {
-                Text(weekTitle).font(.headline)
+                Text(weekTitle).font(.headline).lpWallpaperText(LPColor.textPrimary)
                 Text(ReviewWeek.label(weekStart))
                     .font(.caption)
-                    .foregroundStyle(LPColor.textSecondary)
+                    .lpWallpaperText(LPColor.textSecondary)
             }
             Spacer()
             arrow("chevron.right", label: "Next week", by: 1)
@@ -227,7 +227,7 @@ struct WeeklyReviewView: View {
     private func reviewContent(_ review: WeeklyReview) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Reflection").font(.headline)
+                Text("Reflection").font(.headline).lpWallpaperText(LPColor.textPrimary)
                 Spacer()
                 if let rating = review.rating {
                     Text("\(rating.emoji) \(rating.label)")

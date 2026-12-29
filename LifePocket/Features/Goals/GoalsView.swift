@@ -40,7 +40,7 @@ struct GoalsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .lpScreenBackground()
-        .navigationTitle("Goals")
+        .lpPushedTitle("Goals")
         .lpSkyNavigationBar()
         .navigationDestination(item: $selectedGoal) { GoalDetailView(goal: $0) }
         .toolbar {
@@ -56,7 +56,7 @@ struct GoalsView: View {
     @ViewBuilder
     private func section(_ title: String, goals: [Goal]) -> some View {
         if !goals.isEmpty {
-            Section(title) {
+            LPSection(title) {
                 ForEach(goals) { goal in
                     Button { selectedGoal = goal } label: { GoalRow(goal: goal) }
                         .buttonStyle(.plain)

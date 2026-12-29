@@ -27,6 +27,8 @@ enum LPAppearanceMode: String, CaseIterable, Identifiable {
     case light
     case dark
 
+    static let initial = LPAppearanceMode.dark
+
     var id: String { rawValue }
 
     var title: String {
@@ -54,10 +56,10 @@ extension View {
 }
 
 private struct LPAppearanceModeModifier: ViewModifier {
-    @AppStorage(PreferencesStorageKey.appearanceMode) private var modeRaw = LPAppearanceMode.system.rawValue
+    @AppStorage(PreferencesStorageKey.appearanceMode) private var modeRaw = LPAppearanceMode.initial.rawValue
 
     private var mode: LPAppearanceMode {
-        LPAppearanceMode(rawValue: modeRaw) ?? .system
+        LPAppearanceMode(rawValue: modeRaw) ?? .initial
     }
 
     func body(content: Content) -> some View {

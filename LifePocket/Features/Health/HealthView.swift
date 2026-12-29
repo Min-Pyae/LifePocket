@@ -23,7 +23,7 @@ struct HealthView: View {
 
     var body: some View {
         List {
-            Section("Today") {
+            LPSection("Today") {
                 ForEach(todaySummary, id: \.0) { kind, value in
                     Button {
                         sheetKind = kind
@@ -43,7 +43,7 @@ struct HealthView: View {
             }
 
             if !metrics.isEmpty {
-                Section("Log") {
+                LPSection("Log") {
                     ForEach(metrics.prefix(20)) { metric in
                         HStack {
                             Label(metric.kind.label, systemImage: metric.kind.symbol)
@@ -61,7 +61,7 @@ struct HealthView: View {
         .listStyle(.insetGrouped)
         .lpListSurface()
         .lpScreenBackground()
-        .navigationTitle("Health")
+        .lpPushedTitle("Health")
         .lpSkyNavigationBar()
         .sheet(item: $sheetKind) { kind in
             HealthLogSheet(kind: kind)

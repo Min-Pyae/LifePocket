@@ -42,7 +42,7 @@ struct AffirmationsView: View {
                     .listRowBackground(Color.clear)
             }
 
-            Section("My affirmations") {
+            LPSection("My affirmations") {
                 if affirmations.isEmpty {
                     Button {
                         editor = EditorTarget(affirmation: nil)
@@ -88,14 +88,14 @@ struct AffirmationsView: View {
                         .tint(tint)
                         .listRowBackground(LPColor.card)
                 } footer: {
-                    Text("Turn this off to see only your own.")
+                    Text("Turn this off to see only your own.").lpWallpaperText()
                 }
             }
         }
         .listStyle(.insetGrouped)
         .lpListSurface()
         .lpScreenBackground()
-        .navigationTitle("Affirmations")
+        .lpPushedTitle("Affirmations")
         .lpSkyNavigationBar()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

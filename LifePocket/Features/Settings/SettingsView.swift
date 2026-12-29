@@ -9,8 +9,8 @@ struct SettingsView: View {
     @Bindable var engine: PomodoroEngine
     @AppStorage(PreferencesStorageKey.currencyCode) private var currencyCode = PreferencesStore.defaultCurrencyCode
     @AppStorage(PreferencesStorageKey.hapticsEnabled) private var hapticsEnabled = true
-    @AppStorage(PreferencesStorageKey.wallpaper) private var wallpaperRaw = ""
-    @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceModeRaw = LPAppearanceMode.system.rawValue
+    @AppStorage(PreferencesStorageKey.wallpaper) private var wallpaperRaw = LPWallpaper.initial.rawValue
+    @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceModeRaw = LPAppearanceMode.initial.rawValue
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
@@ -22,10 +22,10 @@ struct SettingsView: View {
                 FocusTimerSettingsContent(engine: engine)
                     .listRowBackground(LPColor.card)
             } header: {
-                Text("Focus timer")
+                Text("Focus timer").lpWallpaperText()
             } footer: {
-                Text("Changes apply the next time you reset or start a session.")
-                    .foregroundStyle(LPColor.textSecondary)
+                Text("Changes apply the next time you reset or start a session.").lpWallpaperText()
+                    .lpWallpaperText(LPColor.textSecondary)
             }
 
             Section {
@@ -42,10 +42,10 @@ struct SettingsView: View {
                 }
                 .listRowBackground(LPColor.card)
             } header: {
-                Text("Finance")
+                Text("Finance").lpWallpaperText()
             } footer: {
-                Text("Used for amounts in Finance and summaries.")
-                    .foregroundStyle(LPColor.textSecondary)
+                Text("Used for amounts in Finance and summaries.").lpWallpaperText()
+                    .lpWallpaperText(LPColor.textSecondary)
             }
 
             Section {
@@ -74,10 +74,10 @@ struct SettingsView: View {
                     .tint(LPColor.brand)
                     .listRowBackground(LPColor.card)
             } header: {
-                Text("General")
+                Text("General").lpWallpaperText()
             } footer: {
-                Text("Light haptics when you complete tasks and habits.")
-                    .foregroundStyle(LPColor.textSecondary)
+                Text("Light haptics when you complete tasks and habits.").lpWallpaperText()
+                    .lpWallpaperText(LPColor.textSecondary)
             }
 
             Section {
@@ -95,7 +95,7 @@ struct SettingsView: View {
                 .padding(.vertical, 4)
                 .listRowBackground(LPColor.card)
             } header: {
-                Text("About")
+                Text("About").lpWallpaperText()
             }
         }
         .listStyle(.insetGrouped)
@@ -114,7 +114,7 @@ enum PreferencesStorageKey {
     static let hapticsEnabled = "lp.general.hapticsEnabled"
     static let appearanceMode = "lp.general.appearanceMode"
     static let wallpaper = "lp.general.wallpaper"
-    static let wallpaperFade = "lp.general.wallpaperFade"
+    static let wallpaperFade = "lp.general.wallpaperDim"
     static let backgroundColor = "lp.general.backgroundColor"
     static let meditationMinutes = "lp.mental.meditationMinutes"
 }
