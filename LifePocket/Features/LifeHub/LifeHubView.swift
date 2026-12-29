@@ -13,7 +13,16 @@ struct LifeHubView: View {
         NavigationStack {
             List {
                 Section {
-                    hubLink(index: 0, destination: NotesView()) {
+                    hubLink(index: 0, destination: JournalView()) {
+                        HubRow(
+                            area: .journal,
+                            title: "Journal",
+                            subtitle: "Daily reflections and moods",
+                            symbol: "book.closed"
+                        )
+                    }
+
+                    hubLink(index: 1, destination: NotesView()) {
                         HubRow(
                             area: .notes,
                             title: "Notes",
@@ -26,7 +35,7 @@ struct LifeHubView: View {
                 }
 
                 Section {
-                    hubLink(index: 1, destination: FinanceView()) {
+                    hubLink(index: 2, destination: FinanceView()) {
                         HubRow(
                             area: .money,
                             title: "Finance",
@@ -35,7 +44,7 @@ struct LifeHubView: View {
                         )
                     }
 
-                    hubLink(index: 2, destination: HealthView()) {
+                    hubLink(index: 3, destination: HealthView()) {
                         HubRow(
                             area: .health,
                             title: "Health",
@@ -48,7 +57,7 @@ struct LifeHubView: View {
                 }
 
                 Section {
-                    hubLink(index: 3, destination: SettingsView(engine: pomodoro)) {
+                    hubLink(index: 4, destination: SettingsView(engine: pomodoro)) {
                         HubRow(
                             area: .home,
                             title: "Settings",
@@ -78,10 +87,11 @@ struct LifeHubView: View {
         NavigationLink {
             destination
         } label: {
+            // Animate the content only; transforming the row itself squares off the list's corners.
             label()
+                .lpStaggeredAppear(index: index)
         }
         .listRowBackground(LPColor.card)
-        .lpStaggeredAppear(index: index)
     }
 }
 

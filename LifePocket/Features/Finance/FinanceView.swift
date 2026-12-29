@@ -66,6 +66,7 @@ struct FinanceView: View {
                 .lpListSurface()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .lpScreenBackground()
         .navigationTitle("Finance")
         .lpSkyNavigationBar()
@@ -113,6 +114,7 @@ struct FinanceEditorSheet: View {
                 DatePicker("Date", selection: $date, displayedComponents: .date)
             }
             .navigationTitle("Add entry")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

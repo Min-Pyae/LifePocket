@@ -107,6 +107,7 @@ private struct HealthLogSheet: View {
                 }
             }
             .navigationTitle(kind.label)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

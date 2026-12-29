@@ -27,6 +27,7 @@ enum SampleData {
         context.insert(done)
 
         context.insert(Note(title: "Ideas", body: "Ship small wins every day.", pinned: true))
+        context.insert(JournalEntry(title: "A calm start", body: "Went for a walk before work and felt much clearer.", mood: .good))
 
         context.insert(FinanceEntry(title: "Coffee", amount: 5.50, kind: .expense, category: "Food"))
         context.insert(FinanceEntry(title: "Paycheck", amount: 1200, kind: .income, category: "Salary"))

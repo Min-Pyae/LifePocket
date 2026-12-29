@@ -35,8 +35,8 @@ struct HabitsView: View {
                                 HabitCard(habit: habit, weekDays: weekDays) {
                                     selectedHabit = habit
                                 }
-                                    .listRowBackground(LPColor.card)
                                     .lpStaggeredAppear(index: index)
+                                    .listRowBackground(LPColor.card)
                             }
                             .onDelete(perform: delete)
                         }
@@ -45,6 +45,7 @@ struct HabitsView: View {
                     .lpListSurface()
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .lpScreenBackground()
             .navigationTitle("Habits")
             .lpSkyNavigationBar()
@@ -228,6 +229,7 @@ struct HabitEditorSheet: View {
             }
             .animation(LPMotion.snappy, value: colorName)
             .navigationTitle("New Habit")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

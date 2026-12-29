@@ -9,6 +9,7 @@ import SwiftData
 enum LifePocketSchema {
     static let models: [any PersistentModel.Type] = [
         Note.self,
+        JournalEntry.self,
         TodoItem.self,
         Habit.self,
         HabitLog.self,

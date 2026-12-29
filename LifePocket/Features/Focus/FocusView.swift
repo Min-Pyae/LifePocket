@@ -146,6 +146,7 @@ private struct FocusSettingsSheet: View {
                 FocusTimerSettingsForm(engine: engine)
             }
             .navigationTitle("Timer")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

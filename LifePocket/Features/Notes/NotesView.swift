@@ -73,6 +73,7 @@ struct NotesView: View {
                 .lpListSurface()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .lpScreenBackground()
         .navigationTitle("Notes")
         .lpSkyNavigationBar()
@@ -115,6 +116,7 @@ private struct NoteDetailSheet: View {
                     .lineLimit(5...20)
             }
             .navigationTitle("Note")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {

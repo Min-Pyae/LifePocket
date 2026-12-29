@@ -329,6 +329,7 @@ struct TodoEditorSheet: View {
                 }
             }
             .navigationTitle("New Task")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
