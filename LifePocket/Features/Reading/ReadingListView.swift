@@ -388,7 +388,7 @@ private struct ReadingGoalSheet: View {
             }
             .padding(24)
             .frame(maxHeight: .infinity)
-            .lpScreenBackground()
+            .lpScreenBackground(.plain)
             .navigationTitle("Reading Goal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

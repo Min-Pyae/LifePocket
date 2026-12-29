@@ -12,18 +12,16 @@ struct DaySummary {
     let habitsDone: Int
     let habitsTotal: Int
     let focusMinutes: Int
-    let meditationMinutes: Int
     let netFinance: Decimal
 
     var winScore: Int {
-        todosDone + habitsDone + min(focusMinutes / 25, 4) + min(meditationMinutes / 10, 2)
+        todosDone + habitsDone + min(focusMinutes / 25, 4)
     }
 
     static func make(
         todos: [TodoItem],
         habits: [Habit],
         focusSessions: [FocusSession],
-        meditationSessions: [MeditationSession],
         finance: [FinanceEntry],
         calendar: Calendar = .current
     ) -> DaySummary {
@@ -44,10 +42,6 @@ struct DaySummary {
             }
             .reduce(0) { $0 + $1.plannedMinutes }
 
-        let meditationMinutes = meditationSessions
-            .filter { $0.completed && calendar.isDate($0.startedAt, inSameDayAs: today) }
-            .reduce(0) { $0 + $1.plannedMinutes }
-
         let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
         let net = finance
             .filter { $0.date >= monthStart }
@@ -59,7 +53,6 @@ struct DaySummary {
             habitsDone: habitsDone,
             habitsTotal: habits.count,
             focusMinutes: focusMinutes,
-            meditationMinutes: meditationMinutes,
             netFinance: net
         )
     }

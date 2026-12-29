@@ -18,6 +18,10 @@ enum LifePocketSchema {
         HealthMetric.self,
         FocusSession.self,
         MeditationSession.self,
+        Goal.self,
+        GoalMilestone.self,
+        Affirmation.self,
+        WeeklyReview.self,
     ]
 
     static func makeContainer() throws -> ModelContainer {

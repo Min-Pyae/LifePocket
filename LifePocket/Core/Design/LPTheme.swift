@@ -36,6 +36,9 @@ enum LPArea: String, CaseIterable, Identifiable {
     case money
     case health
     case mental
+    case goals
+    case affirmations
+    case review
 
     var id: String { rawValue }
 
@@ -50,6 +53,9 @@ enum LPArea: String, CaseIterable, Identifiable {
         case .money: LPColor.money
         case .health: LPColor.health
         case .mental: LPColor.coral
+        case .goals: LPColor.money
+        case .affirmations: LPColor.notes
+        case .review: LPColor.brand
         }
     }
 
@@ -59,13 +65,16 @@ enum LPArea: String, CaseIterable, Identifiable {
         case .tasks: "Tasks"
         case .habits: "Habits"
         case .focus: "Focus"
-        case .life: "Life"
+        case .life: "Growth"
         case .journal: "Journal"
         case .notes: "Notes"
         case .reading: "Reading List"
         case .money: "Finance"
         case .health: "Health"
-        case .mental: "Mental"
+        case .mental: "Meditation"
+        case .goals: "Goals"
+        case .affirmations: "Affirmations"
+        case .review: "Weekly Review"
         }
     }
 }
@@ -125,10 +134,47 @@ struct LPCardStyle: ViewModifier {
 }
 
 struct LPScreenBackground: ViewModifier {
+    var style: LPBackgroundStyle = .screen
+
     func body(content: Content) -> some View {
         content
-            .background(LPColor.background)
+            .background {
+                switch style {
+                case .screen: LPWallpaperBackground()
+                case .plain: LPEmbeddedBackground(alwaysFilled: true)
+                case .embedded: LPEmbeddedBackground()
+                }
+            }
             .foregroundStyle(LPColor.textPrimary)
+    }
+}
+
+enum LPBackgroundStyle {
+    case screen
+    /// Always the plain theme color.
+    case plain
+    /// Sits inside a parent that already draws the wallpaper.
+    case embedded
+}
+
+private struct LPEmbeddedBackground: View {
+    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = ""
+    @AppStorage(PreferencesStorageKey.backgroundColor) private var colorRaw = ""
+    var alwaysFilled = false
+
+    var body: some View {
+        let isDefault = LPWallpaper.stored(raw) == .none
+        let color = isDefault ? LPBackgroundColor.stored(colorRaw).color : (alwaysFilled ? LPColor.background : .clear)
+        color.ignoresSafeArea()
+    }
+}
+
+private struct LPNavigationBarStyle: ViewModifier {
+    @AppStorage(PreferencesStorageKey.wallpaper) private var raw = ""
+    @AppStorage(PreferencesStorageKey.backgroundColor) private var colorRaw = ""
+
+    func body(content: Content) -> some View {
+        content.toolbarBackground(LPWallpaper.stored(raw) == .none ? LPBackgroundColor.stored(colorRaw).color : Color.clear, for: .navigationBar)
     }
 }
 
@@ -146,8 +192,8 @@ extension View {
         modifier(LPCardStyle())
     }
 
-    func lpScreenBackground() -> some View {
-        modifier(LPScreenBackground())
+    func lpScreenBackground(_ style: LPBackgroundStyle = .screen) -> some View {
+        modifier(LPScreenBackground(style: style))
     }
 
     func lpAreaAccent(_ area: LPArea) -> some View {
@@ -157,11 +203,11 @@ extension View {
     /// Lists and grouped surfaces that should match the warm/dark app background.
     func lpListSurface() -> some View {
         scrollContentBackground(.hidden)
-            .background(LPColor.background)
+            .background { LPEmbeddedBackground() }
     }
 
     func lpSkyNavigationBar() -> some View {
-        toolbarBackground(LPColor.background, for: .navigationBar)
+        modifier(LPNavigationBarStyle())
     }
 }
 

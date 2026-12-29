@@ -7,6 +7,7 @@ import SwiftUI
 import SwiftData
 
 struct FocusView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Bindable var engine: PomodoroEngine
@@ -48,9 +49,15 @@ struct FocusView: View {
             .animation(smooth, value: engine.hasStarted)
             .lpScreenBackground()
             .navigationTitle("Focus")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .navigationBarTitleDisplayMode(.inline)
             .lpSkyNavigationBar()
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .accessibilityLabel("Close focus timer")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingSettings = true
@@ -79,6 +86,7 @@ struct FocusView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(phaseColor.opacity(0.14), in: Capsule())
+        .lpWallpaperBacking(in: Capsule())
     }
 
     private var timerRing: some View {

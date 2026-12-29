@@ -8,11 +8,12 @@ import SwiftData
 
 struct HomeView: View {
     @Bindable var pomodoro: PomodoroEngine
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceRaw = LPAppearanceMode.system.rawValue
 
     @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
     @Query(sort: \FocusSession.startedAt, order: .reverse) private var focusSessions: [FocusSession]
-    @Query(sort: \MeditationSession.startedAt, order: .reverse) private var meditationSessions: [MeditationSession]
     @Query(sort: \FinanceEntry.date, order: .reverse) private var finance: [FinanceEntry]
 
     private var summary: DaySummary {
@@ -20,7 +21,6 @@ struct HomeView: View {
             todos: todos,
             habits: habits,
             focusSessions: focusSessions,
-            meditationSessions: meditationSessions,
             finance: finance
         )
     }
@@ -45,6 +45,19 @@ struct HomeView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        LPHaptics.lightTap()
+                        let next: LPAppearanceMode = colorScheme == .dark ? .light : .dark
+                        appearanceRaw = next.rawValue
+                    } label: {
+                        Image(systemName: colorScheme == .dark ? "sun.max" : "moon")
+                            .foregroundStyle(LPColor.textSecondary)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.lpPressable)
+                    .accessibilityLabel(colorScheme == .dark ? "Switch to light mode" : "Switch to dark mode")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         SettingsView(engine: pomodoro)
@@ -112,25 +125,18 @@ struct HomeView: View {
             }
             HStack(spacing: 12) {
                 StatChip(
-                    title: "Mental",
-                    durationMinutes: summary.meditationMinutes,
-                    symbol: "brain.head.profile",
-                    tint: LPColor.coral,
-                    staggerIndex: 4
-                )
-                StatChip(
                     title: "Tasks",
                     textValue: summary.todosTotal == 0 ? "0" : "\(summary.todosDone)/\(summary.todosTotal)",
                     symbol: "checkmark.circle.fill",
                     tint: LPColor.tasks,
-                    staggerIndex: 5
+                    staggerIndex: 4
                 )
                 StatChip(
                     title: "Habits",
                     textValue: summary.habitsTotal == 0 ? "0" : "\(summary.habitsDone)/\(summary.habitsTotal)",
                     symbol: "flame.fill",
                     tint: LPColor.habits,
-                    staggerIndex: 6
+                    staggerIndex: 5
                 )
             }
         }

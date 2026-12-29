@@ -7,34 +7,28 @@ import SwiftUI
 import SwiftData
 
 struct LifeHubView: View {
-    @Bindable var pomodoro: PomodoroEngine
-
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    hubLink(index: 0, destination: JournalView()) {
+                    hubLink(index: 0, destination: GoalsView()) {
                         HubRow(
-                            area: .journal,
-                            title: "Journal",
-                            subtitle: "Daily reflections and moods",
-                            symbol: "book.closed"
+                            area: .goals,
+                            title: "Goals",
+                            subtitle: "Big goals, milestones, and progress",
+                            symbol: "target"
                         )
                     }
 
-                    hubLink(index: 1, destination: NotesView()) {
+                    hubLink(index: 1, destination: WeeklyReviewView()) {
                         HubRow(
-                            area: .notes,
-                            title: "Notes",
-                            subtitle: "Ideas and quick thoughts",
-                            symbol: "note.text"
+                            area: .review,
+                            title: "Weekly Review",
+                            subtitle: "Look back on wins and plan ahead",
+                            symbol: "calendar.badge.checkmark"
                         )
                     }
-                } header: {
-                    Text("Capture")
-                }
 
-                Section {
                     hubLink(index: 2, destination: ReadingListView()) {
                         HubRow(
                             area: .reading,
@@ -43,17 +37,10 @@ struct LifeHubView: View {
                             symbol: "books.vertical"
                         )
                     }
+                }
 
-                    hubLink(index: 3, destination: FinanceView()) {
-                        HubRow(
-                            area: .money,
-                            title: "Finance",
-                            subtitle: "Spending and income",
-                            symbol: "dollarsign.circle"
-                        )
-                    }
-
-                    hubLink(index: 4, destination: HealthView()) {
+                Section {
+                    hubLink(index: 3, destination: HealthView()) {
                         HubRow(
                             area: .health,
                             title: "Health",
@@ -62,35 +49,29 @@ struct LifeHubView: View {
                         )
                     }
 
-                    hubLink(index: 5, destination: MentalView()) {
+                    hubLink(index: 4, destination: MentalView()) {
                         HubRow(
                             area: .mental,
-                            title: "Mental",
+                            title: "Meditation",
                             subtitle: "Meditation timer and calm streaks",
                             symbol: "brain.head.profile"
                         )
                     }
-                } header: {
-                    Text("Balance")
-                }
 
-                Section {
-                    hubLink(index: 6, destination: SettingsView(engine: pomodoro)) {
+                    hubLink(index: 5, destination: AffirmationsView()) {
                         HubRow(
-                            area: .home,
-                            title: "Settings",
-                            subtitle: "Timer, currency, appearance, and app info",
-                            symbol: "gearshape"
+                            area: .affirmations,
+                            title: "Affirmations",
+                            subtitle: "A daily quote or your own reminders",
+                            symbol: "sun.max"
                         )
                     }
-                } header: {
-                    Text("App")
                 }
             }
             .listStyle(.insetGrouped)
             .lpListSurface()
             .lpScreenBackground()
-            .navigationTitle("Life")
+            .navigationTitle("Growth")
             .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .lpAreaAccent(.life)
@@ -144,6 +125,6 @@ private struct HubRow: View {
 }
 
 #Preview {
-    LifeHubView(pomodoro: PomodoroEngine())
+    LifeHubView()
         .modelContainer(LifePocketSchema.previewContainer)
 }

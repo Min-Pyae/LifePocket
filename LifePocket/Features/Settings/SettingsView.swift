@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Bindable var engine: PomodoroEngine
     @AppStorage(PreferencesStorageKey.currencyCode) private var currencyCode = PreferencesStore.defaultCurrencyCode
     @AppStorage(PreferencesStorageKey.hapticsEnabled) private var hapticsEnabled = true
+    @AppStorage(PreferencesStorageKey.wallpaper) private var wallpaperRaw = ""
     @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceModeRaw = LPAppearanceMode.system.rawValue
 
     private var appVersion: String {
@@ -56,6 +57,19 @@ struct SettingsView: View {
                 .pickerStyle(.menu)
                 .listRowBackground(LPColor.card)
 
+                NavigationLink {
+                    WallpaperPickerView()
+                } label: {
+                    HStack {
+                        Text("Wallpaper")
+                            .foregroundStyle(LPColor.textPrimary)
+                        Spacer()
+                        Text(LPWallpaper.stored(wallpaperRaw).title)
+                            .foregroundStyle(LPColor.textSecondary)
+                    }
+                }
+                .listRowBackground(LPColor.card)
+
                 Toggle("Haptic feedback", isOn: $hapticsEnabled)
                     .tint(LPColor.brand)
                     .listRowBackground(LPColor.card)
@@ -99,6 +113,9 @@ enum PreferencesStorageKey {
     static let currencyCode = "lp.finance.currencyCode"
     static let hapticsEnabled = "lp.general.hapticsEnabled"
     static let appearanceMode = "lp.general.appearanceMode"
+    static let wallpaper = "lp.general.wallpaper"
+    static let wallpaperFade = "lp.general.wallpaperFade"
+    static let backgroundColor = "lp.general.backgroundColor"
     static let meditationMinutes = "lp.mental.meditationMinutes"
 }
 

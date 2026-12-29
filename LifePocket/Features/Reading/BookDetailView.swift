@@ -101,6 +101,7 @@ struct BookDetailView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(tint.opacity(0.14), in: Capsule())
+                .lpWallpaperBacking(in: Capsule())
                 .padding(.top, 4)
         }
         .multilineTextAlignment(.center)

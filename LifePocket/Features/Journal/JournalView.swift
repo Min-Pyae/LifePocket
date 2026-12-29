@@ -81,9 +81,7 @@ struct JournalView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .lpScreenBackground()
-        .navigationTitle("Journal")
-        .lpSkyNavigationBar()
+        .lpScreenBackground(.embedded)
         .searchable(text: $search, prompt: "Search journal")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

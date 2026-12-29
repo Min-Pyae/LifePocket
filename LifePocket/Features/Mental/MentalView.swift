@@ -48,7 +48,7 @@ struct MentalView: View {
             .frame(maxWidth: .infinity)
         }
         .lpScreenBackground()
-        .navigationTitle("Mental")
+        .navigationTitle("Meditation")
         .navigationBarTitleDisplayMode(.inline)
         .lpSkyNavigationBar()
         .lpAreaAccent(.mental)
@@ -74,7 +74,7 @@ struct MentalView: View {
 
     private var timerSection: some View {
         VStack(spacing: 20) {
-            LPAreaHeader(area: .mental, subtitle: "Meditation timer")
+            LPAreaHeader(area: .mental, subtitle: "Take a quiet moment")
 
             Picker("Duration", selection: $meditationMinutes) {
                 ForEach(durationPresets, id: \.self) { minutes in

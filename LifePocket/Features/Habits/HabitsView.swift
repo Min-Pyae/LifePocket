@@ -19,50 +19,46 @@ struct HabitsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if habits.isEmpty {
-                    LPEmptyState(
-                        symbol: "repeat.circle",
-                        title: "Build your rhythm",
-                        message: "Track streaks with a simple daily tap.",
-                        area: .habits
-                    )
-                } else {
-                    List {
-                        Section {
-                            ForEach(Array(habits.enumerated()), id: \.element.id) { index, habit in
-                                HabitCard(habit: habit, weekDays: weekDays) {
-                                    selectedHabit = habit
-                                }
-                                    .lpStaggeredAppear(index: index)
-                                    .listRowBackground(LPColor.card)
+        Group {
+            if habits.isEmpty {
+                LPEmptyState(
+                    symbol: "repeat.circle",
+                    title: "Build your rhythm",
+                    message: "Track streaks with a simple daily tap.",
+                    area: .habits
+                )
+            } else {
+                List {
+                    Section {
+                        ForEach(Array(habits.enumerated()), id: \.element.id) { index, habit in
+                            HabitCard(habit: habit, weekDays: weekDays) {
+                                selectedHabit = habit
                             }
-                            .onDelete(perform: delete)
+                                .lpStaggeredAppear(index: index)
+                                .listRowBackground(LPColor.card)
                         }
+                        .onDelete(perform: delete)
                     }
-                    .listStyle(.insetGrouped)
-                    .lpListSurface()
                 }
+                .listStyle(.insetGrouped)
+                .lpListSurface()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .lpScreenBackground()
-            .navigationTitle("Habits")
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .lpSkyNavigationBar()
-            .navigationDestination(item: $selectedHabit) { habit in
-                HabitDetailView(habit: habit)
-            }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { showingAdd = true } label: { Image(systemName: "plus") }
-                }
-            }
-            .sheet(isPresented: $showingAdd) {
-                HabitEditorSheet(nextOrder: habits.count)
-            }
-            .lpAreaAccent(.habits)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .lpScreenBackground(.embedded)
+        .navigationDestination(item: $selectedHabit) { habit in
+            HabitDetailView(habit: habit)
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { showingAdd = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add habit")
+            }
+        }
+        .sheet(isPresented: $showingAdd) {
+            HabitEditorSheet(nextOrder: habits.count)
+        }
+        .lpAreaAccent(.habits)
     }
 
     private func delete(at offsets: IndexSet) {
@@ -281,6 +277,6 @@ struct HabitEditorSheet: View {
 }
 
 #Preview {
-    HabitsView()
+    NavigationStack { HabitsView() }
         .modelContainer(LifePocketSchema.previewContainer)
 }

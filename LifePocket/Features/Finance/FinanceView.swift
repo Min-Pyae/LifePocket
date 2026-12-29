@@ -54,6 +54,7 @@ struct FinanceView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .lpScreenBackground()
         .navigationTitle("Finance")
+        .toolbarTitleDisplayMode(.inlineLarge)
         .lpSkyNavigationBar()
         .toolbar {
             ToolbarItem(placement: .secondaryAction) {
@@ -522,19 +523,7 @@ private struct FinanceRow: View {
     @State private var confirmingDelete = false
 
     var body: some View {
-        HStack(spacing: 4) {
-            details
-            Menu {
-                actions
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(LPColor.textSecondary)
-                    .frame(width: 32, height: 40)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Options for \(entry.title)")
-        }
+        details
         .confirmationDialog("Delete this transaction?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 withAnimation(.smooth) {
@@ -636,10 +625,14 @@ struct FinanceEditorSheet: View {
 
                 if isEditing {
                     Section {
-                        Button("Delete transaction", role: .destructive) {
+                        Button(role: .destructive) {
                             confirmingDelete = true
+                        } label: {
+                            Text("Delete transaction")
+                                .foregroundStyle(.red)
+                                .frame(maxWidth: .infinity)
                         }
-                        .frame(maxWidth: .infinity)
+                        .tint(.red)
                     }
                 }
             }

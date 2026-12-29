@@ -43,62 +43,76 @@ struct TodoListView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                if !todos.isEmpty {
-                    Picker("Filter", selection: $filter) {
-                        ForEach(TodoFilter.allCases) { f in
-                            Text(f.label).tag(f)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal)
-                    .padding(.vertical, 10)
-                    .background(LPColor.background)
-                }
+        VStack(spacing: 0) {
+            if !todos.isEmpty {
+                filterChips
+            }
 
-                Group {
-                    if todos.isEmpty {
-                        LPEmptyState(
-                            symbol: "checklist",
-                            title: "No tasks yet",
-                            message: "Capture what matters today.",
-                            area: .tasks
-                        )
-                    } else if filtered.isEmpty {
-                        filterEmptyState
-                    } else {
-                        List {
-                            ForEach(filtered) { item in
-                                TodoRow(item: item)
-                                    .listRowBackground(LPColor.card)
-                            }
-                            .onDelete(perform: delete)
+            Group {
+                if todos.isEmpty {
+                    LPEmptyState(
+                        symbol: "checklist",
+                        title: "No tasks yet",
+                        message: "Capture what matters today.",
+                        area: .tasks
+                    )
+                } else if filtered.isEmpty {
+                    filterEmptyState
+                } else {
+                    List {
+                        ForEach(filtered) { item in
+                            TodoRow(item: item)
+                                .listRowBackground(LPColor.card)
                         }
-                        .listStyle(.insetGrouped)
-                        .lpListSurface()
+                        .onDelete(perform: delete)
                     }
+                    .listStyle(.insetGrouped)
+                    .contentMargins(.top, 12, for: .scrollContent)
+                    .lpListSurface()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .lpScreenBackground()
-            .navigationTitle("Tasks")
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .lpSkyNavigationBar()
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { showingAdd = true } label: {
-                        Image(systemName: "plus")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .lpScreenBackground(.embedded)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { showingAdd = true } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Add task")
+            }
+        }
+        .sheet(isPresented: $showingAdd) {
+            TodoEditorSheet(initialStatus: filter == .inProgress ? .inProgress : .todo) { status in
+                if filter != .all { filter = TodoFilter(status: status) }
+            }
+        }
+        .lpAreaAccent(.tasks)
+    }
+
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(TodoFilter.allCases) { f in
+                    let isSelected = f == filter
+                    Button {
+                        withAnimation(.smooth(duration: 0.25)) { filter = f }
+                    } label: {
+                        Text(f.label)
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(isSelected ? LPColor.card : LPColor.textPrimary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(isSelected ? LPColor.tasks : LPColor.card, in: Capsule())
+                            .overlay { Capsule().strokeBorder(isSelected ? .clear : LPColor.cardStroke, lineWidth: 1) }
                     }
-                    .accessibilityLabel("Add task")
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
-            .sheet(isPresented: $showingAdd) {
-                TodoEditorSheet(initialStatus: filter == .inProgress ? .inProgress : .todo) { status in
-                    if filter != .all { filter = TodoFilter(status: status) }
-                }
-            }
-            .lpAreaAccent(.tasks)
+            .padding(.horizontal)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
         }
     }
 
@@ -358,6 +372,6 @@ struct TodoEditorSheet: View {
 }
 
 #Preview {
-    TodoListView()
+    NavigationStack { TodoListView() }
         .modelContainer(LifePocketSchema.previewContainer)
 }

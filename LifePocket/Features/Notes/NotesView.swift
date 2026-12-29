@@ -79,9 +79,7 @@ struct NotesView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .lpScreenBackground()
-        .navigationTitle("Notes")
-        .lpSkyNavigationBar()
+        .lpScreenBackground(.embedded)
         .searchable(text: $search, prompt: "Search notes")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
