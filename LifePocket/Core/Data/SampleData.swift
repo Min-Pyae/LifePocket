@@ -41,8 +41,16 @@ enum SampleData {
         finished.rating = 5
         context.insert(finished)
 
-        context.insert(FinanceEntry(title: "Coffee", amount: 5.50, kind: .expense, category: "Food"))
-        context.insert(FinanceEntry(title: "Paycheck", amount: 1200, kind: .income, category: "Salary"))
+        let cal = Calendar.current
+        func dayOffset(_ offset: Int) -> Date {
+            cal.date(byAdding: .day, value: offset, to: Date()) ?? Date()
+        }
+        context.insert(FinanceEntry(title: "Coffee", amount: 5.50, kind: .expense, category: "Food", date: dayOffset(0)))
+        context.insert(FinanceEntry(title: "Lunch", amount: 14, kind: .expense, category: "Food", date: dayOffset(-1)))
+        context.insert(FinanceEntry(title: "Bus pass", amount: 45, kind: .expense, category: "Transport", date: dayOffset(-2)))
+        context.insert(FinanceEntry(title: "Groceries", amount: 68.20, kind: .expense, category: "Home", date: dayOffset(-4)))
+        context.insert(FinanceEntry(title: "Paycheck", amount: 1200, kind: .income, category: "Salary", date: dayOffset(-3)))
+        context.insert(FinanceEntry(title: "Streaming", amount: 12.99, kind: .expense, category: "Fun", date: dayOffset(-6)))
 
         context.insert(HealthMetric(kind: .water, value: 6))
         context.insert(HealthMetric(kind: .mood, value: 4))

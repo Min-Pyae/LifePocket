@@ -192,30 +192,32 @@ struct HabitDetailView: View {
     // MARK: Stats
 
     private func stats(total: Int) -> some View {
-        HStack(spacing: 12) {
+        VStack(spacing: 12) {
             stat(value: habit.streakEndingToday(calendar: calendar), title: "Current streak", symbol: "flame.fill", tint: LPColor.coral)
+            Divider()
             stat(value: habit.longestStreak(calendar: calendar), title: "Best streak", symbol: "trophy.fill", tint: swatch)
+            Divider()
             stat(value: total, title: "Total days", symbol: "checkmark.circle.fill", tint: swatch)
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .lpCard()
     }
 
     private func stat(value: Int, title: String, symbol: String, tint: Color) -> some View {
-        VStack(spacing: 6) {
+        HStack(spacing: 12) {
             Image(systemName: symbol)
+                .font(.subheadline)
                 .foregroundStyle(tint)
-            Text("\(value)")
-                .font(.title2.weight(.bold))
+                .frame(width: 32, height: 32)
+                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Text(title)
+                .foregroundStyle(LPColor.textPrimary)
+            Spacer(minLength: 8)
+            Text(value == 1 ? "1 day" : "\(value) days")
+                .font(.body.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(LPColor.textPrimary)
                 .contentTransition(.numericText())
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(LPColor.textSecondary)
-                .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .lpCard()
         .accessibilityElement(children: .combine)
     }
 }

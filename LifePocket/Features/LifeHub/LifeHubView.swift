@@ -91,6 +91,7 @@ struct LifeHubView: View {
             .lpListSurface()
             .lpScreenBackground()
             .navigationTitle("Life")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .lpAreaAccent(.life)
         }

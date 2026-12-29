@@ -234,15 +234,29 @@ struct BookDetailView: View {
     @ViewBuilder
     private var detailsCard: some View {
         let rows = detailRows
-        if !rows.isEmpty {
+        if !rows.isEmpty || book.startedAt != nil {
             VStack(spacing: 12) {
                 ForEach(rows, id: \.0) { row in
-                    HStack {
-                        Text(row.0).foregroundStyle(LPColor.textSecondary)
-                        Spacer()
-                        Text(row.1).foregroundStyle(LPColor.textPrimary)
+                    detailRow(row.0, row.1)
+                }
+                if let started = book.startedAt {
+                    DatePicker(
+                        selection: Binding(
+                            get: { book.startedAt ?? started },
+                            set: {
+                                book.startedAt = $0
+                                try? context.save()
+                            }
+                        ),
+                        in: ...max(started, book.finishedAt ?? Date()),
+                        displayedComponents: .date
+                    ) {
+                        Text("Started").foregroundStyle(LPColor.textSecondary)
                     }
                     .font(.subheadline)
+                }
+                if let finished = book.finishedAt {
+                    detailRow("Finished", finished.formatted(date: .abbreviated, time: .omitted))
                 }
             }
             .lpCard()
@@ -253,9 +267,16 @@ struct BookDetailView: View {
         var rows: [(String, String)] = []
         if !book.genre.isEmpty { rows.append(("Genre", book.genre)) }
         if book.hasPages { rows.append(("Pages", "\(book.totalPages)")) }
-        if let started = book.startedAt { rows.append(("Started", started.formatted(date: .abbreviated, time: .omitted))) }
-        if let finished = book.finishedAt { rows.append(("Finished", finished.formatted(date: .abbreviated, time: .omitted))) }
         return rows
+    }
+
+    private func detailRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).foregroundStyle(LPColor.textSecondary)
+            Spacer()
+            Text(value).foregroundStyle(LPColor.textPrimary)
+        }
+        .font(.subheadline)
     }
 
     private func primaryButton(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {

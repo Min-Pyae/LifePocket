@@ -20,6 +20,7 @@ struct BookEditorSheet: View {
         var rating = 0
         var notes = ""
         var coverIndex = 0
+        var startedAt = Date()
     }
 
     private static let genres = ["Fiction", "Fantasy", "Mystery", "Romance", "Sci-Fi", "Thriller", "Biography", "History", "Self-Help", "Business", "Poetry"]
@@ -41,6 +42,7 @@ struct BookEditorSheet: View {
             draft.rating = book.rating
             draft.notes = book.notes
             draft.coverIndex = book.coverIndex
+            draft.startedAt = book.startedAt ?? draft.startedAt
         } else {
             draft.status = initialStatus
             draft.coverIndex = Int.random(in: 0..<BookCoverPalette.colors.count)
@@ -51,6 +53,12 @@ struct BookEditorSheet: View {
 
     private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func number(_ text: String) -> Int { min(99_999, max(0, Int(trimmed(text)) ?? 0)) }
+
+    /// A book can't start in the future or after it was finished.
+    private var latestStart: Date {
+        let limit = (draft.status == .finished ? book?.finishedAt : nil) ?? Date()
+        return max(limit, draft.startedAt)
+    }
 
     var body: some View {
         NavigationStack {
@@ -98,6 +106,9 @@ struct BookEditorSheet: View {
                     pageField("Total pages", text: $draft.totalPages)
                     if draft.status == .reading, number(draft.totalPages) > 0 {
                         pageField("Current page", text: $draft.currentPage)
+                    }
+                    if draft.status != .wantToRead {
+                        DatePicker("Start date", selection: $draft.startedAt, in: ...latestStart, displayedComponents: .date)
                     }
                 }
 
@@ -181,6 +192,10 @@ struct BookEditorSheet: View {
             target.currentPage = target.totalPages
         case .wantToRead:
             target.currentPage = 0
+        }
+
+        if target.status != .wantToRead {
+            target.startedAt = min(draft.startedAt, target.finishedAt ?? draft.startedAt)
         }
 
         if book == nil { context.insert(target) }

@@ -48,6 +48,7 @@ struct FocusView: View {
             .animation(smooth, value: engine.hasStarted)
             .lpScreenBackground()
             .navigationTitle("Focus")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

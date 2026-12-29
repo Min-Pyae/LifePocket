@@ -42,7 +42,7 @@ struct HomeView: View {
             }
             .lpScreenBackground()
             .navigationTitle("Life Pocket")
-            .navigationBarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -120,14 +120,14 @@ struct HomeView: View {
                 )
                 StatChip(
                     title: "Tasks",
-                    textValue: "\(summary.todosDone)/\(max(summary.todosTotal, 1))",
+                    textValue: summary.todosTotal == 0 ? "0" : "\(summary.todosDone)/\(summary.todosTotal)",
                     symbol: "checkmark.circle.fill",
                     tint: LPColor.tasks,
                     staggerIndex: 5
                 )
                 StatChip(
                     title: "Habits",
-                    textValue: "\(summary.habitsDone)/\(max(summary.habitsTotal, 1))",
+                    textValue: summary.habitsTotal == 0 ? "0" : "\(summary.habitsDone)/\(summary.habitsTotal)",
                     symbol: "flame.fill",
                     tint: LPColor.habits,
                     staggerIndex: 6
@@ -195,10 +195,11 @@ private struct StatChip: View {
                 } else if let durationMinutes {
                     let hours = durationMinutes / 60
                     let minutes = durationMinutes % 60
-                    (durationPart(hours, unit: "hr") + Text(" ") + durationPart(minutes, unit: "min"))
+                    let minutesText = durationPart(minutes, unit: "min")
+                    (hours > 0 ? durationPart(hours, unit: "hr") + Text(" ") + minutesText : minutesText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .accessibilityLabel("\(hours) hours \(minutes) minutes")
+                        .accessibilityLabel(hours > 0 ? "\(hours) hours \(minutes) minutes" : "\(minutes) minutes")
                 }
             }
             .font(.title2.weight(.bold))

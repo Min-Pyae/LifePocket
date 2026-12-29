@@ -13,6 +13,7 @@
           "value" : "dark"
         }
       ],
+      "filename" : "LifePocket-Logo-Dark.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -24,6 +25,7 @@
           "value" : "tinted"
         }
       ],
+      "filename" : "LifePocket-Logo 1.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"

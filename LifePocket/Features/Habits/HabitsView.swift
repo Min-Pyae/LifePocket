@@ -48,6 +48,7 @@ struct HabitsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .lpScreenBackground()
             .navigationTitle("Habits")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .navigationDestination(item: $selectedHabit) { habit in
                 HabitDetailView(habit: habit)

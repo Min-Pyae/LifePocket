@@ -83,7 +83,7 @@ struct TodoListView: View {
             }
             .lpScreenBackground()
             .navigationTitle("Tasks")
-            .navigationBarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
