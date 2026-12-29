@@ -57,7 +57,7 @@ struct GoalEditorSheet: View {
                 Section {
                     Toggle("Target date", isOn: $draft.hasTarget.animation())
                     if draft.hasTarget {
-                        DatePicker("Date", selection: $draft.targetDate, displayedComponents: .date)
+                        LPDatePicker("Date", selection: $draft.targetDate, displayedComponents: .date)
                     }
                 }
 

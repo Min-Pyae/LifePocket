@@ -108,7 +108,7 @@ struct BookEditorSheet: View {
                         pageField("Current page", text: $draft.currentPage)
                     }
                     if draft.status != .wantToRead {
-                        DatePicker("Start date", selection: $draft.startedAt, in: ...latestStart, displayedComponents: .date)
+                        LPDatePicker("Start date", selection: $draft.startedAt, in: ...latestStart, displayedComponents: .date)
                     }
                 }
 

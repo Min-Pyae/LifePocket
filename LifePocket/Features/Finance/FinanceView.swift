@@ -624,7 +624,7 @@ struct FinanceEditorSheet: View {
                     }
                 }
 
-                DatePicker("Date", selection: $date, displayedComponents: .date)
+                LPDatePicker("Date", selection: $date, displayedComponents: .date)
 
                 if isEditing {
                     Section {

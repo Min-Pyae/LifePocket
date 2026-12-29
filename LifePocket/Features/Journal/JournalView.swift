@@ -168,7 +168,7 @@ private struct JournalEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    DatePicker("Date", selection: $date, in: ...max(Date(), date), displayedComponents: .date)
+                    LPDatePicker("Date", selection: $date, in: ...max(Date(), date), displayedComponents: .date)
                     TextField("Title (optional)", text: $title)
                 }
 

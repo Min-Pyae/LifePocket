@@ -242,7 +242,7 @@ struct BookDetailView: View {
                     detailRow(row.0, row.1)
                 }
                 if let started = book.startedAt {
-                    DatePicker(
+                    LPDatePicker(
                         selection: Binding(
                             get: { book.startedAt ?? started },
                             set: {
@@ -251,7 +251,8 @@ struct BookDetailView: View {
                             }
                         ),
                         in: ...max(started, book.finishedAt ?? Date()),
-                        displayedComponents: .date
+                        displayedComponents: .date,
+                        title: "Start date"
                     ) {
                         Text("Started").foregroundStyle(LPColor.textSecondary)
                     }

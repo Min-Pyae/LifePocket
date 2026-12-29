@@ -10,6 +10,7 @@ struct TodoListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
     @State private var showingAdd = false
+    @State private var editingItem: TodoItem?
     @State private var filter: TodoFilter = .all
 
     enum TodoFilter: String, CaseIterable, Identifiable {
@@ -61,7 +62,7 @@ struct TodoListView: View {
                 } else {
                     List {
                         ForEach(filtered) { item in
-                            TodoRow(item: item)
+                            TodoRow(item: item) { editingItem = item }
                                 .listRowBackground(LPColor.card)
                         }
                         .onDelete(perform: delete)
@@ -87,6 +88,7 @@ struct TodoListView: View {
                 if filter != .all { filter = TodoFilter(status: status) }
             }
         }
+        .sheet(item: $editingItem) { TodoEditorSheet(item: $0) }
         .lpAreaAccent(.tasks)
     }
 
@@ -156,6 +158,7 @@ struct TodoListView: View {
 private struct TodoRow: View {
     @Environment(\.modelContext) private var context
     @Bindable var item: TodoItem
+    let onEdit: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -194,6 +197,9 @@ private struct TodoRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onEdit)
+            .accessibilityAction(named: "Edit", onEdit)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -294,67 +300,104 @@ struct TodoEditorSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
-    @State private var title = ""
-    @State private var details = ""
-    @State private var priority: TodoPriority = .medium
-    @State private var hasDueDate = false
-    @State private var dueDate = Date()
+    @State private var title: String
+    @State private var details: String
+    @State private var priority: TodoPriority
+    @State private var hasDueDate: Bool
+    @State private var dueDate: Date
     @State private var status: TodoStatus
+    @State private var showsTitleError = false
+    @FocusState private var titleFocused: Bool
 
+    private let item: TodoItem?
     private let onAdd: (TodoStatus) -> Void
 
-    init(initialStatus: TodoStatus = .todo, onAdd: @escaping (TodoStatus) -> Void = { _ in }) {
-        _status = State(initialValue: initialStatus)
+    init(item: TodoItem? = nil, initialStatus: TodoStatus = .todo, onAdd: @escaping (TodoStatus) -> Void = { _ in }) {
+        self.item = item
         self.onAdd = onAdd
+        _title = State(initialValue: item?.title ?? "")
+        _details = State(initialValue: item?.details ?? "")
+        _priority = State(initialValue: item?.priority ?? .medium)
+        _hasDueDate = State(initialValue: item?.dueDate != nil)
+        _dueDate = State(initialValue: item?.dueDate ?? Date())
+        _status = State(initialValue: item?.status ?? initialStatus)
     }
+
+    private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Title", text: $title)
-                TextField("Notes", text: $details, axis: .vertical)
-                    .lineLimit(3...6)
-                Picker("Status", selection: $status) {
-                    ForEach(TodoStatus.allCases) { s in
-                        Text(s.label).tag(s)
+                Section {
+                    TextField("Title", text: $title)
+                        .focused($titleFocused)
+                        .onChange(of: title) { _, _ in
+                            if !trimmedTitle.isEmpty { showsTitleError = false }
+                        }
+                } footer: {
+                    if showsTitleError {
+                        Label("Title is required", systemImage: "exclamationmark.circle.fill")
+                            .foregroundStyle(.red)
                     }
                 }
-                Picker("Priority", selection: $priority) {
-                    ForEach(TodoPriority.allCases) { p in
-                        Text(p.label).tag(p)
-                    }
+
+                Section {
+                    TextField("Notes (optional)", text: $details, axis: .vertical)
+                        .lineLimit(3...6)
                 }
-                Toggle("Due date", isOn: $hasDueDate)
-                if hasDueDate {
-                    DatePicker("Due", selection: $dueDate, displayedComponents: .date)
+
+                Section {
+                    Picker("Status", selection: $status) {
+                        ForEach(TodoStatus.allCases) { s in
+                            Text(s.label).tag(s)
+                        }
+                    }
+                    Picker("Priority", selection: $priority) {
+                        ForEach(TodoPriority.allCases) { p in
+                            Text(p.label).tag(p)
+                        }
+                    }
+                    Toggle("Due date", isOn: $hasDueDate)
+                    if hasDueDate {
+                        LPDatePicker("Due", selection: $dueDate, displayedComponents: .date)
+                    }
                 }
             }
-            .navigationTitle("New Task")
+            .animation(.smooth(duration: 0.2), value: showsTitleError)
+            .navigationTitle(item == nil ? "New Task" : "Edit Task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        let item = TodoItem(
-                            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                            details: details,
-                            priority: priority,
-                            dueDate: hasDueDate ? dueDate : nil
-                        )
-                        guard !item.title.isEmpty else { return }
-                        item.status = status
-                        context.insert(item)
-                        onAdd(status)
-                        dismiss()
-                    }
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button(item == nil ? "Add" : "Save", action: save)
                 }
             }
             .lpAreaAccent(.tasks)
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
+    }
+
+    private func save() {
+        guard !trimmedTitle.isEmpty else {
+            showsTitleError = true
+            titleFocused = true
+            AccessibilityNotification.Announcement("Title is required").post()
+            return
+        }
+        let target = item ?? TodoItem(title: trimmedTitle)
+        target.title = trimmedTitle
+        target.details = details.trimmingCharacters(in: .whitespacesAndNewlines)
+        target.priority = priority
+        target.dueDate = hasDueDate ? dueDate : nil
+        target.status = status
+        if item == nil {
+            context.insert(target)
+            onAdd(status)
+        }
+        try? context.save()
+        dismiss()
     }
 }
 
