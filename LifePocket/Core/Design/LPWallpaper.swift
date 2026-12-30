@@ -13,6 +13,9 @@ enum LPWallpaper: String, CaseIterable, Identifiable {
     case galaxy = "Wallpaper3"
     case neon = "Wallpaper4"
     case hammock = "Wallpaper5"
+    case sunset = "Wallpaper6"
+    case blossom = "Wallpaper7"
+    case seaside = "Wallpaper8"
 
     static let initial = LPWallpaper.neon
     static let defaultFade = 0.5
@@ -28,6 +31,9 @@ enum LPWallpaper: String, CaseIterable, Identifiable {
         case .galaxy: "Sky"
         case .neon: "Neon Room"
         case .hammock: "Hammock"
+        case .sunset: "Sunset"
+        case .blossom: "Blossom"
+        case .seaside: "Seaside"
         }
     }
 
