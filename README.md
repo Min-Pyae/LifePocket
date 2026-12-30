@@ -6,9 +6,9 @@
 
 **Your daily wins in one place.**
 
-An iOS and iPadOS app for planning your day, capturing thoughts, managing money, and growing at your own pace.
-
 </div>
+
+An iOS and iPadOS app for planning your day, capturing thoughts, managing money, and growing at your own pace.
 
 ## Contents
 

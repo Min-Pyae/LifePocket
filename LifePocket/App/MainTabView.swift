@@ -78,14 +78,7 @@ struct MainTabView: View {
             syncFocusEndPulses(isPending: pending)
         }
         .onChange(of: scenePhase) { _, phase in
-            switch phase {
-            case .active:
-                syncFocusEndPulses(isPending: hasPendingEnd)
-            case .inactive, .background:
-                LPHaptics.stopFocusEndPulses()
-            @unknown default:
-                break
-            }
+            if phase == .active { syncFocusEndPulses(isPending: hasPendingEnd) }
         }
         .overlay {
             if !showingFocus { completionOverlay }
@@ -132,8 +125,6 @@ struct MainTabView: View {
             return
         }
         LPFocusAlarmSound.startAlarmLoop()
-        guard scenePhase == .active else { return }
-        LPHaptics.startFocusEndPulses()
     }
 }
 

@@ -233,53 +233,80 @@ struct LPEmptyState: View {
     var area: LPArea = .home
     var actionTitle: String?
     var action: (() -> Void)?
+    /// Set when the card already sits inside a scrolling list.
+    var isInline = false
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-    static func search(_ text: String, area: LPArea) -> LPEmptyState {
+    /// iPhone in landscape, where a tall square card doesn't fit.
+    private var isCompact: Bool { verticalSizeClass == .compact }
+
+    static func search(_ text: String, area: LPArea, isInline: Bool = false) -> LPEmptyState {
         LPEmptyState(
             symbol: "magnifyingglass",
             title: "No results",
             message: "Nothing matches “\(text)”. Try a different search.",
-            area: area
+            area: area,
+            isInline: isInline
         )
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        VStack(spacing: 20) {
-            LPAnimatedEmptyIcon(symbol: symbol, tint: area.accent)
-                .frame(height: 56)
-            VStack(spacing: 8) {
-                Text(title)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(LPColor.textPrimary)
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(LPColor.textSecondary)
-                    .lineLimit(5)
-            }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-
-            if let actionTitle, let action {
-                Button(action: action) {
-                    Label(actionTitle, systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(LPColor.card)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(area.accent, in: Capsule())
+        if isInline {
+            card
+        } else {
+            GeometryReader { proxy in
+                ScrollView {
+                    card
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
-                .buttonStyle(.lpPressable)
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
-        .padding(24)
-        .frame(maxWidth: 280, minHeight: 280)
+    }
+
+    private var card: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let layout = isCompact
+            ? AnyLayout(HStackLayout(spacing: 24))
+            : AnyLayout(VStackLayout(spacing: 20))
+        return layout {
+            LPAnimatedEmptyIcon(symbol: symbol, tint: area.accent)
+                .frame(height: 56)
+            VStack(alignment: isCompact ? .leading : .center, spacing: isCompact ? 14 : 20) {
+                VStack(alignment: isCompact ? .leading : .center, spacing: isCompact ? 6 : 8) {
+                    Text(title)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(LPColor.textPrimary)
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(LPColor.textSecondary)
+                        .lineLimit(5)
+                }
+                .multilineTextAlignment(isCompact ? .leading : .center)
+                .fixedSize(horizontal: false, vertical: true)
+
+                if let actionTitle, let action {
+                    Button(action: action) {
+                        Label(actionTitle, systemImage: "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(LPColor.card)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                            .background(area.accent, in: Capsule())
+                    }
+                    .buttonStyle(.lpPressable)
+                }
+            }
+        }
+        .padding(isCompact ? 20 : 24)
+        .frame(maxWidth: isCompact ? 480 : 280, minHeight: isCompact ? nil : 280)
         .background(LPColor.card, in: shape)
         .overlay { shape.strokeBorder(LPColor.cardStroke, lineWidth: 1) }
         .shadow(color: .black.opacity(colorScheme == .light ? 0.06 : 0), radius: 10, y: 4)
-        .padding(24)
+        .padding(.horizontal, 24)
+        .padding(.vertical, isCompact ? 12 : 24)
         .lpStaggeredAppear(index: 0)
     }
 }

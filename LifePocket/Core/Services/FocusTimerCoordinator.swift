@@ -89,10 +89,20 @@ final class FocusTimerCoordinator {
         cancelWorkEndAlertNotifications()
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.meditationNotificationID])
         sync()
+        LPFocusAlarmSound.limitBackgroundRinging()
+
+        // Leaving while the alarm rings: post a notification so iOS vibrates as well.
+        guard LPFocusAlarmSound.isLooping, LPFocusAlarmSound.vibrationOnlyNotificationSound != nil else { return }
+        if engine.pendingWorkCompletion != nil {
+            postRingingNotification(phase: FocusPhaseKind.work.rawValue, id: Self.notificationID)
+        } else if meditation.pendingCompletion != nil {
+            postRingingNotification(phase: FocusActivityAttributes.meditationPhase, id: Self.meditationNotificationID)
+        }
     }
 
     func sceneDidEnterBackground() {
         sync()
+        LPFocusAlarmSound.limitBackgroundRinging()
         beginBackgroundTaskIfNeeded()
     }
 
@@ -121,10 +131,7 @@ final class FocusTimerCoordinator {
         context.insert(session)
         try? context.save()
 
-        if UIApplication.shared.applicationState != .active {
-            LPFocusAlarmSound.startAlarmLoop()
-            beginBackgroundTaskIfNeeded()
-        }
+        ringInBackground(endedAt: endedAt, phase: FocusActivityAttributes.meditationPhase, id: Self.meditationNotificationID)
     }
 
     private func record(phase: FocusPhaseKind, minutes: Int, endedAt: Date) {
@@ -135,10 +142,7 @@ final class FocusTimerCoordinator {
             context.insert(session)
             try? context.save()
 
-            if UIApplication.shared.applicationState != .active {
-                LPFocusAlarmSound.startAlarmLoop()
-                beginBackgroundTaskIfNeeded()
-            }
+            ringInBackground(endedAt: endedAt, phase: phase.rawValue, id: Self.notificationID)
         }
 
         if phase != .work,
@@ -147,6 +151,34 @@ final class FocusTimerCoordinator {
             LPHaptics.timerEnded()
         }
     }
+
+    private func ringInBackground(endedAt: Date, phase: String, id: String) {
+        let appState = UIApplication.shared.applicationState
+        guard appState != .active else { return }
+        let wasArmed = LPFocusAlarmSound.isArmed
+        LPFocusAlarmSound.startAlarmLoop()
+        beginBackgroundTaskIfNeeded()
+
+        guard appState == .background, wasArmed, Date().timeIntervalSince(endedAt) < Self.fallbackDelay else { return }
+        postRingingNotification(phase: phase, id: id)
+    }
+
+    /// The alarm is already playing, so swap the fallback alert for a banner that only vibrates.
+    private func postRingingNotification(phase: String, id: String) {
+        let previous = syncTask
+        syncTask = Task {
+            await previous?.value
+            guard UIApplication.shared.applicationState == .background else { return }
+            let center = UNUserNotificationCenter.current()
+            center.removePendingNotificationRequests(withIdentifiers: [id])
+            let content = Self.notificationContent(phase: phase)
+            content.sound = LPFocusAlarmSound.vibrationOnlyNotificationSound
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+        }
+    }
+
+    /// Gives the in-app alarm time to start before the fallback notification sounds.
+    private static let fallbackDelay: TimeInterval = 3
 
     private func sync() {
         let snapshot = engine.snapshot
@@ -166,6 +198,15 @@ final class FocusTimerCoordinator {
         // Serialize updates so rapid taps can't leave things out of order.
         let previous = syncTask
         let pendingWorkEnd = engine.pendingWorkCompletion != nil
+
+        // Update audio right away; the notification work below can be delayed.
+        if hasPendingEnd {
+            if isForeground || LPFocusAlarmSound.isArmed { LPFocusAlarmSound.startAlarmLoop() }
+        } else {
+            LPFocusAlarmSound.stopAlarmLoop()
+        }
+        LPFocusAlarmSound.setArmed((engine.isRunning && engine.phase == .work) || meditation.isRunning)
+        let extraDelay = LPFocusAlarmSound.isArmed ? Self.fallbackDelay : 0
         syncTask = Task { [weak self] in
             await previous?.value
             await Self.updateActivity(state, isMeditation: false)
@@ -174,20 +215,17 @@ final class FocusTimerCoordinator {
                 state: meditationState,
                 pendingWorkEnd: pendingMeditationEnd,
                 isForeground: isForeground,
+                extraDelay: extraDelay,
                 id: Self.meditationNotificationID
             )
             await Self.updateNotifications(
                 state: state,
                 pendingWorkEnd: pendingWorkEnd,
-                isForeground: isForeground
+                isForeground: isForeground,
+                extraDelay: extraDelay
             )
             let anyPending = pendingWorkEnd || pendingMeditationEnd
-            if anyPending {
-                LPFocusAlarmSound.startAlarmLoop()
-                self?.beginBackgroundTaskIfNeeded()
-            } else {
-                LPFocusAlarmSound.stopAlarmLoop()
-            }
+            if anyPending { self?.beginBackgroundTaskIfNeeded() }
             let idle = (state?.isPaused ?? true) && (meditationState?.isPaused ?? true)
             if idle && !anyPending { self?.endBackgroundTask() }
         }
@@ -204,9 +242,14 @@ final class FocusTimerCoordinator {
     }
 
     private func meditationActivityState() -> FocusActivityAttributes.ContentState? {
+        let phase = FocusActivityAttributes.meditationPhase
+        // Like focus, keep the Live Activity at 00:00 until the user acknowledges the end.
+        if let minutes = meditation.pendingCompletion {
+            let end = Date()
+            return .init(phase: phase, startDate: end.addingTimeInterval(-TimeInterval(minutes * 60)), endDate: end, pausedRemaining: 0)
+        }
         guard meditation.hasStarted else { return nil }
         let total = TimeInterval(meditation.totalSeconds)
-        let phase = FocusActivityAttributes.meditationPhase
         if let end = meditation.endDate {
             return .init(phase: phase, startDate: end.addingTimeInterval(-total), endDate: end, pausedRemaining: nil)
         }
@@ -241,6 +284,7 @@ final class FocusTimerCoordinator {
         state: FocusActivityAttributes.ContentState?,
         pendingWorkEnd: Bool,
         isForeground: Bool,
+        extraDelay: TimeInterval,
         id: String = FocusTimerCoordinator.notificationID
     ) async {
         let center = UNUserNotificationCenter.current()
@@ -256,12 +300,20 @@ final class FocusTimerCoordinator {
         let delay = state.endDate.timeIntervalSinceNow
         guard delay > 0 else { return }
 
+        let content = notificationContent(phase: state.phase)
+        let isBreak = state.phase != FocusPhaseKind.work.rawValue && state.phase != FocusActivityAttributes.meditationPhase
+        let fireIn = max(1, delay + (isBreak ? 0 : extraDelay))
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: fireIn, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
+
+    private static func notificationContent(phase: String) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        if state.phase == FocusActivityAttributes.meditationPhase {
+        if phase == FocusActivityAttributes.meditationPhase {
             content.title = "Meditation complete"
             content.body = "Take a moment before returning to your day."
             content.sound = LPFocusAlarmSound.notificationSound
-        } else if state.phase == FocusPhaseKind.work.rawValue {
+        } else if phase == FocusPhaseKind.work.rawValue {
             content.title = "Focus session complete"
             content.body = "Open Life Pocket to start your break."
             content.sound = LPFocusAlarmSound.notificationSound
@@ -269,9 +321,9 @@ final class FocusTimerCoordinator {
             content.title = "Break is over"
             content.body = "Ready for your next focus session?"
             content.sound = .default
+            content.categoryIdentifier = "lp.break"
         }
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
-        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        return content
     }
 }
 
@@ -286,10 +338,11 @@ private nonisolated final class FocusNotificationDelegate: NSObject, UNUserNotif
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         let id = notification.request.identifier
-        if id.hasPrefix("lp.focus.finished") || id == "lp.mental.finished" {
+        let isBreak = notification.request.content.categoryIdentifier == "lp.break"
+        if !isBreak, id.hasPrefix("lp.focus.finished") || id == "lp.mental.finished" {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { LPFocusAlarmSound.startAlarmLoop() }
-                completionHandler([.sound, .banner])
+                completionHandler([.banner])
             }
             return
         }

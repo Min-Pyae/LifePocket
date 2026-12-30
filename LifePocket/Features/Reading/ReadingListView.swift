@@ -129,7 +129,7 @@ struct ReadingListView: View {
 
             if listed.isEmpty {
                 if !search.isEmpty {
-                    LPEmptyState.search(search, area: .reading)
+                    LPEmptyState.search(search, area: .reading, isInline: true)
                         .frame(maxWidth: .infinity)
                         .bareRow()
                 } else if let shelf {
@@ -137,7 +137,8 @@ struct ReadingListView: View {
                         symbol: shelf.symbol,
                         title: "Nothing here yet",
                         message: "Books on this shelf will show up here.",
-                        area: .reading
+                        area: .reading,
+                        isInline: true
                     )
                     .frame(maxWidth: .infinity)
                     .bareRow()
