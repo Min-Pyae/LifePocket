@@ -77,7 +77,7 @@ struct GoalsView: View {
         .navigationDestination(item: $selectedGoal) { GoalDetailView(goal: $0) }
         .toolbar {
             if !goals.isEmpty {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     Menu {
                         Picker("Sort by", selection: $sortRaw) {
                             ForEach(GoalSort.allCases) { option in
@@ -88,11 +88,9 @@ struct GoalsView: View {
                         Image(systemName: "arrow.up.arrow.down")
                     }
                     .accessibilityLabel("Sort goals")
-                }
-            }
-            if canReorder, !goals.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    LPReorderToolbarButton()
+                    if canReorder {
+                        LPReorderToolbarButton()
+                    }
                 }
             }
         }

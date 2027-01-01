@@ -12,6 +12,7 @@ struct NotesView: View {
     @AppStorage("lp.notes.sort") private var sortRaw = NoteSort.manual.rawValue
     @State private var search = ""
     @State private var editor: EditorTarget?
+    @State private var listEditMode: EditMode = .inactive
 
     private enum NoteSort: String, CaseIterable, Identifiable {
         case manual = "My order"
@@ -23,6 +24,50 @@ struct NotesView: View {
 
     private var sort: NoteSort { NoteSort(rawValue: sortRaw) ?? .manual }
     private var canReorder: Bool { sort == .manual && search.isEmpty }
+    private var listIsEmpty: Bool { notes.isEmpty || filtered.isEmpty }
+    private var isListEditing: Bool { listEditMode == .active }
+    private var showNotesList: Bool { !notes.isEmpty && !filtered.isEmpty }
+
+    private var notesList: some View {
+        List {
+            Section {
+                ForEach(filtered) { note in
+                Button {
+                    guard !isListEditing else { return }
+                    editor = EditorTarget(note: note)
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(note.title.isEmpty ? "Untitled" : note.title)
+                                .font(.headline)
+                                .foregroundStyle(LPColor.textPrimary)
+                            if note.pinned {
+                                Image(systemName: "pin.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(LPColor.coral)
+                            }
+                        }
+                        if !note.body.isEmpty {
+                            Text(note.body)
+                                .font(.subheadline)
+                                .foregroundStyle(LPColor.textSecondary)
+                                .lineLimit(2)
+                        }
+                        Text(note.updatedAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption2)
+                            .foregroundStyle(LPColor.textSecondary.opacity(0.8))
+                    }
+                    .padding(.vertical, 4)
+                }
+                .listRowBackground(LPColor.card)
+                }
+                .onDelete(perform: delete)
+                .lpListMoveIfEnabled(canReorder, perform: move)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .lpListSurface()
+    }
 
     private struct EditorTarget: Identifiable {
         let id = UUID()
@@ -60,7 +105,12 @@ struct NotesView: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
+            notesList
+                .opacity(showNotesList ? 1 : 0)
+                .allowsHitTesting(showNotesList)
+                .accessibilityHidden(!showNotesList)
+
             if notes.isEmpty {
                 LPEmptyState(
                     symbol: "note.text",
@@ -70,42 +120,6 @@ struct NotesView: View {
                 )
             } else if filtered.isEmpty {
                 LPEmptyState.search(search, area: .notes)
-            } else {
-                List {
-                    ForEach(filtered) { note in
-                        Button {
-                            editor = EditorTarget(note: note)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    Text(note.title.isEmpty ? "Untitled" : note.title)
-                                        .font(.headline)
-                                        .foregroundStyle(LPColor.textPrimary)
-                                    if note.pinned {
-                                        Image(systemName: "pin.fill")
-                                            .font(.caption)
-                                            .foregroundStyle(LPColor.coral)
-                                    }
-                                }
-                                if !note.body.isEmpty {
-                                    Text(note.body)
-                                        .font(.subheadline)
-                                        .foregroundStyle(LPColor.textSecondary)
-                                        .lineLimit(2)
-                                }
-                                Text(note.updatedAt.formatted(date: .abbreviated, time: .shortened))
-                                    .font(.caption2)
-                                    .foregroundStyle(LPColor.textSecondary.opacity(0.8))
-                            }
-                            .padding(.vertical, 4)
-                        }
-                        .listRowBackground(LPColor.card)
-                    }
-                    .onDelete(perform: delete)
-                    .onMove(perform: move)
-                }
-                .listStyle(.insetGrouped)
-                .lpListSurface()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -127,26 +141,35 @@ struct NotesView: View {
                 }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                if !listIsEmpty {
+                    LPListEditToolbarButton()
+                }
                 Button {
                     editor = EditorTarget(note: nil)
                 } label: {
-                    Image(systemName: "square.and.pencil")
+                    Image(systemName: "plus")
                 }
                 .accessibilityLabel("New note")
-                if canReorder {
-                    LPReorderToolbarButton()
-                }
             }
         }
         .sheet(item: $editor) { target in
             NoteDetailSheet(note: target.note)
         }
+        .environment(\.editMode, $listEditMode)
         .lpAreaAccent(.notes)
     }
 
     private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            context.delete(filtered[index])
+        listEditMode = .inactive
+
+        let willEmptyNotes = notes.count == offsets.count && offsets.count == filtered.count
+        if willEmptyNotes {
+            search = ""
+        }
+
+        let toDelete = offsets.map { filtered[$0] }
+        for note in toDelete {
+            context.delete(note)
         }
         try? context.save()
     }
@@ -181,20 +204,44 @@ private struct NoteDetailSheet: View {
     }
     private var hasChanges: Bool { contentChanged || pinned != (note?.pinned ?? false) }
 
+    @FocusState private var focus: Field?
+
+    private enum Field: Hashable {
+        case title, body
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
-                TextField("Title", text: $title)
-                Toggle("Pin", isOn: $pinned)
-                    .tint(LPColor.coral)
-                TextField("Write your note…", text: $text, axis: .vertical)
-                    .lineLimit(5...20)
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        TextField("Title", text: $title, axis: .vertical)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(LPColor.textPrimary)
+                            .focused($focus, equals: .title)
+
+                        noteWritingBlock(minHeight: max(320, geo.size.height - 120))
+                    }
+                    .padding(LPTheme.cardPadding)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .topLeading)
+                }
+                .scrollDismissesKeyboard(.interactively)
             }
+            .lpScreenBackground(.plain)
             .navigationTitle(note == nil ? "New Note" : "Note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        pinned.toggle()
+                        LPHaptics.lightTap()
+                    } label: {
+                        Image(systemName: pinned ? "pin.fill" : "pin")
+                    }
+                    .accessibilityLabel(pinned ? "Unpin note" : "Pin note")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
@@ -202,8 +249,29 @@ private struct NoteDetailSheet: View {
                 }
             }
             .lpAreaAccent(.notes)
+            .lpTapAnywhereDismissesKeyboard()
         }
         .interactiveDismissDisabled(hasChanges)
+    }
+
+    private func noteWritingBlock(minHeight: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            if text.isEmpty {
+                Text("Write your note…")
+                    .font(.body)
+                    .foregroundStyle(LPColor.textSecondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 8)
+                    .allowsHitTesting(false)
+            }
+            TextEditor(text: $text)
+                .font(.body)
+                .foregroundStyle(LPColor.textPrimary)
+                .scrollContentBackground(.hidden)
+                .focused($focus, equals: .body)
+                .frame(minHeight: minHeight)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func save() {

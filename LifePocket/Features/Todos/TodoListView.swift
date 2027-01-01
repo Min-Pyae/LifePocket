@@ -13,6 +13,7 @@ struct TodoListView: View {
     @State private var showingAdd = false
     @State private var editingItem: TodoItem?
     @State private var filter: TodoFilter = .all
+    @State private var listEditMode: EditMode = .inactive
 
     private enum TodoSort: String, CaseIterable, Identifiable {
         case manual = "My order"
@@ -25,6 +26,28 @@ struct TodoListView: View {
 
     private var sort: TodoSort { TodoSort(rawValue: sortRaw) ?? .manual }
     private var canReorder: Bool { sort == .manual }
+    private var listIsEmpty: Bool { todos.isEmpty || filtered.isEmpty }
+    private var isListEditing: Bool { listEditMode == .active }
+    private var showTasksList: Bool { !todos.isEmpty && !filtered.isEmpty }
+
+    private var tasksList: some View {
+        List {
+            Section {
+                ForEach(filtered) { item in
+                    TodoRow(item: item) {
+                        guard !isListEditing else { return }
+                        editingItem = item
+                    }
+                    .listRowBackground(LPColor.card)
+                }
+                .onDelete(perform: delete)
+                .lpListMoveIfEnabled(canReorder, perform: move)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 12, for: .scrollContent)
+        .lpListSurface()
+    }
 
     enum TodoFilter: String, CaseIterable, Identifiable {
         case all, todo, inProgress, done
@@ -86,7 +109,12 @@ struct TodoListView: View {
                 filterChips
             }
 
-            Group {
+            ZStack {
+                tasksList
+                    .opacity(showTasksList ? 1 : 0)
+                    .allowsHitTesting(showTasksList)
+                    .accessibilityHidden(!showTasksList)
+
                 if todos.isEmpty {
                     LPEmptyState(
                         symbol: "checklist",
@@ -96,18 +124,6 @@ struct TodoListView: View {
                     )
                 } else if filtered.isEmpty {
                     filterEmptyState
-                } else {
-                    List {
-                        ForEach(filtered) { item in
-                            TodoRow(item: item) { editingItem = item }
-                                .listRowBackground(LPColor.card)
-                        }
-                        .onDelete(perform: delete)
-                        .onMove(perform: move)
-                    }
-                    .listStyle(.insetGrouped)
-                    .contentMargins(.top, 12, for: .scrollContent)
-                    .lpListSurface()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -129,8 +145,8 @@ struct TodoListView: View {
                 }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if canReorder, !todos.isEmpty, !filtered.isEmpty {
-                    LPReorderToolbarButton()
+                if !listIsEmpty {
+                    LPListEditToolbarButton()
                 }
                 Button { showingAdd = true } label: {
                     Image(systemName: "plus")
@@ -144,6 +160,7 @@ struct TodoListView: View {
             }
         }
         .sheet(item: $editingItem) { TodoEditorSheet(item: $0) }
+        .environment(\.editMode, $listEditMode)
         .lpAreaAccent(.tasks)
     }
 
@@ -204,8 +221,11 @@ struct TodoListView: View {
     }
 
     private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            context.delete(filtered[index])
+        listEditMode = .inactive
+
+        let toDelete = offsets.map { filtered[$0] }
+        for item in toDelete {
+            context.delete(item)
         }
         try? context.save()
     }

@@ -12,15 +12,11 @@ struct JournalView: View {
     private var entries: [JournalEntry]
     @State private var search = ""
     @State private var editor: EditorTarget?
+    @State private var listEditMode: EditMode = .inactive
 
     private struct EditorTarget: Identifiable {
         let id = UUID()
         let entry: JournalEntry?
-    }
-
-    private struct MonthGroup: Identifiable {
-        let id: Date
-        var entries: [JournalEntry]
     }
 
     private var filtered: [JournalEntry] {
@@ -31,21 +27,59 @@ struct JournalView: View {
         }
     }
 
-    private var months: [MonthGroup] {
-        var groups: [MonthGroup] = []
-        for entry in filtered {
-            let month = Calendar.current.dateInterval(of: .month, for: entry.date)?.start ?? entry.date
-            if groups.last?.id == month {
-                groups[groups.count - 1].entries.append(entry)
-            } else {
-                groups.append(MonthGroup(id: month, entries: [entry]))
+    private var listIsEmpty: Bool { entries.isEmpty || filtered.isEmpty }
+    private var isListEditing: Bool { listEditMode == .active }
+    private var showJournalList: Bool { !entries.isEmpty && !filtered.isEmpty }
+
+    private var journalList: some View {
+        List {
+            Section {
+                ForEach(Array(filtered.enumerated()), id: \.element.id) { index, entry in
+                    VStack(alignment: .leading, spacing: 8) {
+                        if showsMonthHeader(at: index) {
+                            Text(journalMonthTitle(for: entry))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(LPColor.textSecondary)
+                                .lpWallpaperText()
+                                .padding(.top, index == 0 ? 0 : 10)
+                        }
+                        Button {
+                            guard !isListEditing else { return }
+                            editor = EditorTarget(entry: entry)
+                        } label: {
+                            JournalRow(entry: entry)
+                        }
+                    }
+                    .listRowBackground(LPColor.card)
+                }
+                .onDelete(perform: deleteFiltered)
             }
         }
-        return groups
+        .listStyle(.insetGrouped)
+        .lpListSurface()
+    }
+
+    private func showsMonthHeader(at index: Int) -> Bool {
+        guard index > 0 else { return true }
+        let calendar = Calendar.current
+        let previous = filtered[index - 1].date
+        let current = filtered[index].date
+        return calendar.component(.year, from: previous) != calendar.component(.year, from: current)
+            || calendar.component(.month, from: previous) != calendar.component(.month, from: current)
+    }
+
+    private func journalMonthTitle(for entry: JournalEntry) -> String {
+        let month = Calendar.current.dateInterval(of: .month, for: entry.date)?.start ?? entry.date
+        return month.formatted(.dateTime.month(.wide).year())
     }
 
     var body: some View {
-        Group {
+        ZStack {
+            journalList
+                .opacity(showJournalList ? 1 : 0)
+                .allowsHitTesting(showJournalList)
+                .accessibilityHidden(!showJournalList)
+
             if entries.isEmpty {
                 LPEmptyState(
                     symbol: "book.closed",
@@ -55,40 +89,20 @@ struct JournalView: View {
                 )
             } else if filtered.isEmpty {
                 LPEmptyState.search(search, area: .journal)
-            } else {
-                List {
-                    ForEach(months) { month in
-                        LPSection(month.id.formatted(.dateTime.month(.wide).year())) {
-                            ForEach(month.entries) { entry in
-                                Button {
-                                    editor = EditorTarget(entry: entry)
-                                } label: {
-                                    JournalRow(entry: entry)
-                                }
-                                .listRowBackground(LPColor.card)
-                            }
-                            .onDelete { offsets in
-                                for index in offsets {
-                                    context.delete(month.entries[index])
-                                }
-                                try? context.save()
-                            }
-                        }
-                    }
-                }
-                .listStyle(.insetGrouped)
-                .lpListSurface()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .lpScreenBackground(.embedded)
         .searchable(text: $search, prompt: "Search journal")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if !listIsEmpty {
+                    LPListEditToolbarButton()
+                }
                 Button {
                     editor = EditorTarget(entry: nil)
                 } label: {
-                    Image(systemName: "square.and.pencil")
+                    Image(systemName: "plus")
                 }
                 .accessibilityLabel("New journal entry")
             }
@@ -96,7 +110,21 @@ struct JournalView: View {
         .sheet(item: $editor) { target in
             JournalEditorSheet(entry: target.entry)
         }
+        .environment(\.editMode, $listEditMode)
         .lpAreaAccent(.journal)
+    }
+
+    private func deleteFiltered(at offsets: IndexSet) {
+        listEditMode = .inactive
+
+        let willEmptyJournal = entries.count == offsets.count && offsets.count == filtered.count
+        if willEmptyJournal {
+            search = ""
+        }
+        for index in offsets.sorted(by: >) {
+            context.delete(filtered[index])
+        }
+        try? context.save()
     }
 }
 
@@ -164,28 +192,45 @@ private struct JournalEditorSheet: View {
         trimmedTitle != (entry?.title ?? "") || trimmedText != (entry?.body ?? "") || mood != entry?.mood
     }
 
+    @FocusState private var focus: Field?
+
+    private enum Field: Hashable {
+        case title, body
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    LPDatePicker("Date", selection: $date, in: ...max(Date(), date), displayedComponents: .date)
-                    TextField("Title (optional)", text: $title)
-                }
-
-                Section("How was your day?") {
-                    HStack(spacing: 0) {
-                        ForEach(JournalMood.allCases) { option in
-                            moodButton(option)
-                                .frame(maxWidth: .infinity)
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            LPDatePicker("Date", selection: $date, in: ...max(Date(), date), displayedComponents: .date)
+                            TextField("Title (optional)", text: $title)
+                                .font(.headline)
+                                .foregroundStyle(LPColor.textPrimary)
+                                .focused($focus, equals: .title)
                         }
-                    }
-                }
 
-                Section {
-                    TextField("Write about your day…", text: $text, axis: .vertical)
-                        .lineLimit(8...)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("How was your day?")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(LPColor.textSecondary)
+                            HStack(spacing: 0) {
+                                ForEach(JournalMood.allCases) { option in
+                                    moodButton(option)
+                                        .frame(maxWidth: .infinity)
+                                }
+                            }
+                        }
+
+                        journalWritingBlock(minHeight: max(280, geo.size.height - 280))
+                    }
+                    .padding(LPTheme.cardPadding)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .topLeading)
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
+            .lpScreenBackground(.plain)
             .navigationTitle(entry == nil ? "New Entry" : "Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -198,8 +243,29 @@ private struct JournalEditorSheet: View {
                 }
             }
             .lpAreaAccent(.journal)
+            .lpTapAnywhereDismissesKeyboard()
         }
         .interactiveDismissDisabled(hasChanges)
+    }
+
+    private func journalWritingBlock(minHeight: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            if text.isEmpty {
+                Text("Write about your day…")
+                    .font(.body)
+                    .foregroundStyle(LPColor.textSecondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 8)
+                    .allowsHitTesting(false)
+            }
+            TextEditor(text: $text)
+                .font(.body)
+                .foregroundStyle(LPColor.textPrimary)
+                .scrollContentBackground(.hidden)
+                .focused($focus, equals: .body)
+                .frame(minHeight: minHeight)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func moodButton(_ option: JournalMood) -> some View {
@@ -207,6 +273,7 @@ private struct JournalEditorSheet: View {
         let accent = LPArea.journal.accent
 
         return Button {
+            focus = nil
             withAnimation(LPMotion.snappy) {
                 mood = isSelected ? nil : option
             }

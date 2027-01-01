@@ -11,6 +11,7 @@ struct HabitsView: View {
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
     @State private var showingAdd = false
     @State private var selectedHabit: Habit?
+    @State private var listEditMode: EditMode = .inactive
 
     private let calendar = Calendar.current
     private var weekDays: [Date] {
@@ -18,8 +19,35 @@ struct HabitsView: View {
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
     }
 
+    private var isListEditing: Bool { listEditMode == .active }
+    private var showHabitsList: Bool { !habits.isEmpty }
+
+    private var habitsList: some View {
+        List {
+            Section {
+                ForEach(Array(habits.enumerated()), id: \.element.id) { index, habit in
+                    HabitCard(habit: habit, weekDays: weekDays) {
+                        guard !isListEditing else { return }
+                        selectedHabit = habit
+                    }
+                    .lpStaggeredAppear(index: index)
+                    .listRowBackground(LPColor.card)
+                }
+                .onDelete(perform: delete)
+                .onMove(perform: move)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .lpListSurface()
+    }
+
     var body: some View {
-        Group {
+        ZStack {
+            habitsList
+                .opacity(showHabitsList ? 1 : 0)
+                .allowsHitTesting(showHabitsList)
+                .accessibilityHidden(!showHabitsList)
+
             if habits.isEmpty {
                 LPEmptyState(
                     symbol: "repeat.circle",
@@ -27,22 +55,6 @@ struct HabitsView: View {
                     message: "Track streaks with a simple daily tap.",
                     area: .habits
                 )
-            } else {
-                List {
-                    Section {
-                        ForEach(Array(habits.enumerated()), id: \.element.id) { index, habit in
-                            HabitCard(habit: habit, weekDays: weekDays) {
-                                selectedHabit = habit
-                            }
-                                .lpStaggeredAppear(index: index)
-                                .listRowBackground(LPColor.card)
-                        }
-                        .onDelete(perform: delete)
-                        .onMove(perform: move)
-                    }
-                }
-                .listStyle(.insetGrouped)
-                .lpListSurface()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -53,7 +65,7 @@ struct HabitsView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !habits.isEmpty {
-                    LPReorderToolbarButton()
+                    LPListEditToolbarButton()
                 }
                 Button { showingAdd = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Add habit")
@@ -62,10 +74,13 @@ struct HabitsView: View {
         .sheet(isPresented: $showingAdd) {
             HabitEditorSheet(nextOrder: habits.count)
         }
+        .environment(\.editMode, $listEditMode)
         .lpAreaAccent(.habits)
     }
 
     private func delete(at offsets: IndexSet) {
+        listEditMode = .inactive
+
         var remaining = habits
         for index in offsets.sorted(by: >) {
             context.delete(remaining[index])

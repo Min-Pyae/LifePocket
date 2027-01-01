@@ -28,6 +28,7 @@ struct CombinedTabView: View {
     let pages: [CombinedTabPage]
 
     @AppStorage private var selection: String
+    @Environment(\.editMode) private var editMode
     @Namespace private var underline
     @AppStorage(PreferencesStorageKey.wallpaper) private var wallpaperRaw = LPWallpaper.initial.rawValue
 
@@ -56,6 +57,9 @@ struct CombinedTabView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .lpFocusButton()
+            .onChange(of: current.id) { _, _ in
+                editMode?.wrappedValue = .inactive
+            }
         }
     }
 

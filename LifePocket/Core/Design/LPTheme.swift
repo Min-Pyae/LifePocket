@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 // MARK: - Palette (asset catalog, light + dark)
 
@@ -264,8 +265,8 @@ extension View {
     }
 }
 
-/// Toggles list edit mode for drag-to-reorder. Use on the trailing end of the toolbar.
-struct LPReorderToolbarButton: View {
+/// Toggles list edit mode (delete, and reorder when the list supports it). Trailing toolbar, before +.
+struct LPListEditToolbarButton: View {
     @Environment(\.editMode) private var editMode
 
     private var isActive: Bool { editMode?.wrappedValue == .active }
@@ -279,7 +280,92 @@ struct LPReorderToolbarButton: View {
         } label: {
             Image(systemName: isActive ? "checkmark" : "pencil")
         }
-        .accessibilityLabel(isActive ? "Done reordering" : "Reorder items")
+        .accessibilityLabel(isActive ? "Done editing" : "Edit")
+    }
+}
+
+typealias LPReorderToolbarButton = LPListEditToolbarButton
+
+extension View {
+    /// Leaves edit mode when this screen appears or when the list has no editable rows.
+    func lpListEditLifecycle(listIsEmpty: Bool) -> some View {
+        modifier(LPListEditLifecycleModifier(listIsEmpty: listIsEmpty))
+    }
+
+}
+
+extension DynamicViewContent {
+    @ViewBuilder
+    func lpListMoveIfEnabled(
+        _ enabled: Bool,
+        perform: @escaping (IndexSet, Int) -> Void
+    ) -> some View {
+        if enabled {
+            onMove(perform: perform)
+        } else {
+            self
+        }
+    }
+}
+
+private struct LPListEditLifecycleModifier: ViewModifier {
+    @Environment(\.editMode) private var editMode
+    let listIsEmpty: Bool
+
+    private func leaveEditMode() {
+        guard editMode?.wrappedValue == .active else { return }
+        editMode?.wrappedValue = .inactive
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear(perform: leaveEditMode)
+            .onChange(of: listIsEmpty) { _, empty in
+                guard empty else { return }
+                DispatchQueue.main.async(execute: leaveEditMode)
+            }
+    }
+}
+
+enum LPEditing {
+    private final class TapTarget: NSObject {
+        static let shared = TapTarget()
+
+        @objc func dismissKeyboard() {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+    }
+
+    private static weak var tapRecognizer: UITapGestureRecognizer?
+    private static weak var tapWindow: UIWindow?
+
+    static func beginTapToDismissKeyboard() {
+        guard tapRecognizer == nil else { return }
+        guard let window = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow) else { return }
+        let tap = UITapGestureRecognizer(target: TapTarget.shared, action: #selector(TapTarget.dismissKeyboard))
+        tap.cancelsTouchesInView = false
+        window.addGestureRecognizer(tap)
+        tapRecognizer = tap
+        tapWindow = window
+    }
+
+    static func endTapToDismissKeyboard() {
+        if let tap = tapRecognizer, let window = tapWindow {
+            window.removeGestureRecognizer(tap)
+        }
+        tapRecognizer = nil
+        tapWindow = nil
+    }
+}
+
+extension View {
+    /// Dismisses the keyboard when the user taps anywhere in the window (controls still receive taps).
+    func lpTapAnywhereDismissesKeyboard() -> some View {
+        onAppear { LPEditing.beginTapToDismissKeyboard() }
+            .onDisappear { LPEditing.endTapToDismissKeyboard() }
     }
 }
 
