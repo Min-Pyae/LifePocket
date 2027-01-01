@@ -20,6 +20,7 @@ struct HomeView: View {
     @Query private var books: [Book]
     @Query private var journalEntries: [JournalEntry]
     @Query private var notes: [Note]
+    @Query(sort: \CalendarEvent.startAt) private var events: [CalendarEvent]
 
     @AppStorage(HomeWidget.storageKey) private var storedWidgets = HomeWidget.encode(HomeWidget.defaults)
     @AppStorage(PreferencesStorageKey.currencyCode) private var currencyCode = PreferencesStore.defaultCurrencyCode
@@ -43,9 +44,11 @@ struct HomeView: View {
                         .lpStaggeredAppear(index: 0)
                     celebrationBanner
                         .lpStaggeredAppear(index: 1)
+                    todayEvents
+                        .lpStaggeredAppear(index: 2)
                     winCards
                     quickWins
-                        .lpStaggeredAppear(index: 8)
+                        .lpStaggeredAppear(index: 9)
                 }
                 .padding()
                 .animation(LPMotion.spring, value: summary.winScore)
@@ -201,8 +204,61 @@ struct HomeView: View {
         case .balance: chip.textValue = money(FinanceAnalytics.totals(for: month).net)
         case .journal: chip.numericValue = journalEntries.filter { calendar.isDate($0.date, equalTo: now, toGranularity: .month) }.count
         case .notes: chip.numericValue = notes.count
+        case .events: chip.numericValue = CalendarEvent.on(now, from: events, calendar: calendar).count
         }
         return chip
+    }
+
+    private var todayEvents: some View {
+        let upcoming = CalendarEvent.on(Date(), from: events)
+        return NavigationLink {
+            CalendarView(showsTitle: true)
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("Today", systemImage: "calendar")
+                        .font(.headline)
+                        .foregroundStyle(LPColor.textPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(LPColor.textSecondary)
+                }
+                if upcoming.isEmpty {
+                    Text("Nothing scheduled.")
+                        .font(.subheadline)
+                        .foregroundStyle(LPColor.textSecondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(upcoming.prefix(3))) { event in
+                            HStack(spacing: 10) {
+                                Circle()
+                                    .fill(LPTheme.habitColor(event.colorName))
+                                    .frame(width: 8, height: 8)
+                                Text(event.timeLabel)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(LPColor.textSecondary)
+                                    .frame(width: 72, alignment: .leading)
+                                Text(event.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(LPColor.textPrimary)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                        if upcoming.count > 3 {
+                            Text("+\(upcoming.count - 3) more")
+                                .font(.caption)
+                                .foregroundStyle(LPColor.textSecondary)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lpCard()
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens calendar")
     }
 
     private var quickWins: some View {

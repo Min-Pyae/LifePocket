@@ -56,6 +56,50 @@ enum SampleData {
         func dayOffset(_ offset: Int) -> Date {
             cal.date(byAdding: .day, value: offset, to: Date()) ?? Date()
         }
+        func at(_ offset: Int, hour: Int, minute: Int = 0) -> Date {
+            var components = cal.dateComponents([.year, .month, .day], from: dayOffset(offset))
+            components.hour = hour
+            components.minute = minute
+            return cal.date(from: components) ?? Date()
+        }
+
+        let standup = CalendarEvent(
+            title: "Team standup",
+            location: "Zoom",
+            startAt: at(0, hour: 10),
+            kind: .meeting,
+            colorName: "teal"
+        )
+        context.insert(standup)
+        context.insert(CalendarEvent(
+            title: "Focus block",
+            notes: "Deep work on Life Pocket.",
+            startAt: at(0, hour: 14),
+            endAt: at(0, hour: 16),
+            kind: .personal,
+            colorName: "violet"
+        ))
+        context.insert(CalendarEvent(
+            title: "Weekly review",
+            startAt: at(0, hour: 9),
+            isAllDay: true,
+            kind: .reminder,
+            colorName: "coral"
+        ))
+        context.insert(CalendarEvent(
+            title: "Dentist",
+            location: "Oak Street",
+            startAt: at(2, hour: 11, minute: 30),
+            kind: .other,
+            colorName: "rose"
+        ))
+        context.insert(CalendarEvent(
+            title: "Rent due",
+            startAt: at(5, hour: 9),
+            isAllDay: true,
+            kind: .deadline,
+            colorName: "tasks"
+        ))
         context.insert(FinanceEntry(title: "Coffee", amount: 5.50, kind: .expense, category: "Food", date: dayOffset(0)))
         context.insert(FinanceEntry(title: "Lunch", amount: 14, kind: .expense, category: "Food", date: dayOffset(-1)))
         context.insert(FinanceEntry(title: "Bus pass", amount: 45, kind: .expense, category: "Transport", date: dayOffset(-2)))

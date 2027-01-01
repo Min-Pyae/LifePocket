@@ -20,6 +20,7 @@ enum LifePocketSchema {
         Goal.self,
         GoalMilestone.self,
         Affirmation.self,
+        CalendarEvent.self,
     ]
 
     static func makeContainer() throws -> ModelContainer {

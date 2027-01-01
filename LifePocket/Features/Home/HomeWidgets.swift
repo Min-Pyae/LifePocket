@@ -7,7 +7,7 @@ import SwiftUI
 
 enum HomeWidget: String, CaseIterable, Identifiable {
     case wins, focus, tasks, habits
-    case inProgress, streak, meditation, goals, reading, booksFinished, spent, balance, journal, notes
+    case inProgress, streak, meditation, goals, reading, booksFinished, spent, balance, journal, notes, events
 
     static let limit = 6
     static let defaults: [HomeWidget] = [.wins, .focus, .tasks, .habits]
@@ -43,6 +43,7 @@ enum HomeWidget: String, CaseIterable, Identifiable {
         case .balance: ("Balance", "Income minus spending this month", "dollarsign.circle.fill", LPColor.money)
         case .journal: ("Journal", "Entries this month", "book.closed.fill", LPColor.coral)
         case .notes: ("Notes", "All saved notes", "note.text", LPColor.notes)
+        case .events: ("Events", "Events on the calendar today", "calendar", LPColor.brand)
         }
     }
 
