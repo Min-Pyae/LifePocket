@@ -33,7 +33,7 @@ struct MainTabView: View {
 
             CombinedTabView(title: "Plan", pages: [
                 CombinedTabPage("Tasks", symbol: "checklist", area: .tasks) { TodoListView() },
-                CombinedTabPage("Habits", symbol: "repeat.circle", area: .habits) { HabitsView() },
+                CombinedTabPage("Habits", symbol: "flame", area: .habits) { HabitsView() },
                 CombinedTabPage("Calendar", symbol: "calendar", area: .calendar) { CalendarView() },
             ])
             .environment(\.focusLauncher, FocusLauncher(engine: pomodoro) { showingFocus = true })

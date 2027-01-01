@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// One page inside a tab that holds two related features.
+/// One page inside a tab that hosts related features.
 struct CombinedTabPage: Identifiable {
     let title: String
     let symbol: String
@@ -29,10 +29,8 @@ struct CombinedTabView: View {
 
     @AppStorage private var selection: String
     @Environment(\.editMode) private var editMode
-    @Namespace private var underline
-    @AppStorage(PreferencesStorageKey.wallpaper) private var wallpaperRaw = LPWallpaper.initial.rawValue
-
-    private var hasWallpaper: Bool { LPWallpaper.stored(wallpaperRaw) != .none }
+    @Environment(\.colorScheme) private var colorScheme
+    @Namespace private var tabPill
 
     init(title: String, pages: [CombinedTabPage]) {
         self.title = title
@@ -57,6 +55,7 @@ struct CombinedTabView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
             .lpFocusButton()
+            .sensoryFeedback(.selection, trigger: selection)
             .onChange(of: current.id) { _, _ in
                 editMode?.wrappedValue = .inactive
             }
@@ -64,41 +63,67 @@ struct CombinedTabView: View {
     }
 
     private var switcher: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(pages) { page in
-                let isSelected = page.id == current.id
-                Button {
-                    guard !isSelected else { return }
-                    LPHaptics.lightTap()
-                    withAnimation(.smooth(duration: 0.25)) { selection = page.id }
-                } label: {
-                    VStack(spacing: 8) {
-                        Label(page.title, systemImage: page.symbol)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(isSelected ? page.area.accent : LPColor.textSecondary)
-                        ZStack {
-                            Capsule().fill(.clear)
-                            if isSelected {
-                                Capsule()
-                                    .fill(page.area.accent)
-                                    .matchedGeometryEffect(id: "underline", in: underline)
-                            }
-                        }
-                        .frame(height: 3)
-                    }
-                    .padding(.top, 8)
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                tabButton(page)
             }
         }
-        .padding(.horizontal, hasWallpaper ? 12 : 16)
-        .padding(.bottom, hasWallpaper ? 6 : 0)
-        .background(alignment: .bottom) { if !hasWallpaper { Divider() } }
-        .lpWallpaperBacking(in: RoundedRectangle(cornerRadius: LPTheme.cornerRadius, style: .continuous))
-        .padding(.horizontal, hasWallpaper ? 16 : 0)
-        .padding(.bottom, hasWallpaper ? 8 : 0)
+        .padding(5)
+        .background {
+            Capsule(style: .continuous)
+                .fill(LPColor.card)
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(LPColor.cardStroke, lineWidth: 1)
+                }
+                .shadow(
+                    color: Color.black.opacity(colorScheme == .light ? 0.06 : 0),
+                    radius: 10,
+                    y: 4
+                )
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(title) sections")
+    }
+
+    private func tabButton(_ page: CombinedTabPage) -> some View {
+        let isSelected = page.id == current.id
+        return Button {
+            guard !isSelected else { return }
+            LPHaptics.lightTap()
+            withAnimation(.smooth(duration: 0.28)) { selection = page.id }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: page.symbol)
+                    .font(.subheadline.weight(.semibold))
+                    .symbolVariant(isSelected ? .fill : .none)
+                Text(page.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(isSelected ? page.area.accent : LPColor.textSecondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background {
+                if isSelected {
+                    Capsule(style: .continuous)
+                        .fill(page.area.accent.opacity(0.16))
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .strokeBorder(page.area.accent.opacity(0.28), lineWidth: 1)
+                        }
+                        .matchedGeometryEffect(id: "tabPill", in: tabPill)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityLabel(page.title)
     }
 }

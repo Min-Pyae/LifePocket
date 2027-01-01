@@ -50,7 +50,7 @@ struct HabitsView: View {
 
             if habits.isEmpty {
                 LPEmptyState(
-                    symbol: "repeat.circle",
+                    symbol: "flame.fill",
                     title: "Build your rhythm",
                     message: "Track streaks with a simple daily tap.",
                     area: .habits
