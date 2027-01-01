@@ -8,6 +8,7 @@ import SwiftData
 
 struct LifeHubView: View {
     var meditation: MeditationEngine
+    var focus: FocusTimerCoordinator? = nil
     @Binding var showingMeditation: Bool
 
     var body: some View {
@@ -72,7 +73,7 @@ struct LifeHubView: View {
             .navigationTitle("Growth")
             .toolbarTitleDisplayMode(.inlineLarge)
             .lpSkyNavigationBar()
-            .navigationDestination(isPresented: $showingMeditation) { MentalView(engine: meditation) }
+            .navigationDestination(isPresented: $showingMeditation) { MentalView(engine: meditation, focus: focus) }
             .lpAreaAccent(.life)
         }
     }

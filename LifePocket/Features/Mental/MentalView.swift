@@ -11,6 +11,7 @@ struct MentalView: View {
     @Query(sort: \MeditationSession.startedAt, order: .reverse) private var sessions: [MeditationSession]
 
     var engine: MeditationEngine
+    var focus: FocusTimerCoordinator? = nil
     @State private var month = MentalView.startOfMonth(for: Date())
     @State private var showingSettings = false
 
@@ -97,24 +98,32 @@ struct MentalView: View {
             .padding(8)
             .lpStaggeredAppear(index: 1)
 
+            let isPending = engine.pendingCompletion != nil
             HStack(alignment: .top, spacing: 32) {
                 LPTimerSecondaryControl(title: "Reset", symbol: "arrow.counterclockwise") {
+                    LPHaptics.stopFocusEndPulses()
+                    focus?.cancelMeditationAlertNotifications()
                     engine.reset()
                 }
-                .disabled(!engine.hasStarted)
-                .opacity(engine.hasStarted ? 1 : 0.4)
+                .disabled(!engine.hasStarted && !isPending)
+                .opacity(engine.hasStarted || isPending ? 1 : 0.4)
 
                 LPTimerPrimaryControl(title: primaryTitle, isRunning: engine.isRunning, color: accent) {
+                    if isPending { return }
                     if engine.isRunning {
                         engine.pause()
                     } else {
                         engine.start()
                     }
                 }
+                .disabled(isPending)
+                .opacity(isPending ? 0.4 : 1)
 
                 LPTimerSecondaryControl(title: "Duration", symbol: "clock") {
                     showingSettings = true
                 }
+                .disabled(isPending)
+                .opacity(isPending ? 0.4 : 1)
             }
             .lpStaggeredAppear(index: 2)
         }
@@ -129,6 +138,7 @@ struct MentalView: View {
     }
 
     private var timerStatus: String {
+        if engine.pendingCompletion != nil { return "Session complete" }
         if engine.isRunning { return "Breathe" }
         return engine.hasStarted ? "Paused" : "Ready"
     }

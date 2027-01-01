@@ -42,6 +42,12 @@ final class FocusTimerCoordinator {
         center.removeDeliveredNotifications(withIdentifiers: Self.workEndNotificationIdentifiers())
     }
 
+    func cancelMeditationAlertNotifications() {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [Self.meditationNotificationID])
+        center.removeDeliveredNotifications(withIdentifiers: [Self.meditationNotificationID])
+    }
+
     init(context: ModelContext) {
         self.context = context
         PreferencesStore.applyFocusSettings(to: engine)
@@ -94,7 +100,7 @@ final class FocusTimerCoordinator {
         // Leaving while the alarm rings: post a notification so iOS vibrates as well.
         guard LPFocusAlarmSound.isLooping, LPFocusAlarmSound.vibrationOnlyNotificationSound != nil else { return }
         if engine.pendingWorkCompletion != nil {
-            postRingingNotification(phase: FocusPhaseKind.work.rawValue, id: Self.notificationID)
+            postRingingNotification(phase: engine.phase.rawValue, id: Self.notificationID)
         } else if meditation.pendingCompletion != nil {
             postRingingNotification(phase: FocusActivityAttributes.meditationPhase, id: Self.meditationNotificationID)
         }
@@ -141,15 +147,9 @@ final class FocusTimerCoordinator {
             session.endedAt = endedAt
             context.insert(session)
             try? context.save()
-
-            ringInBackground(endedAt: endedAt, phase: phase.rawValue, id: Self.notificationID)
         }
 
-        if phase != .work,
-           UIApplication.shared.applicationState == .active,
-           Date().timeIntervalSince(endedAt) < 2 {
-            LPHaptics.timerEnded()
-        }
+        ringInBackground(endedAt: endedAt, phase: phase.rawValue, id: Self.notificationID)
     }
 
     private func ringInBackground(endedAt: Date, phase: String, id: String) {
@@ -205,7 +205,7 @@ final class FocusTimerCoordinator {
         } else {
             LPFocusAlarmSound.stopAlarmLoop()
         }
-        LPFocusAlarmSound.setArmed((engine.isRunning && engine.phase == .work) || meditation.isRunning)
+        LPFocusAlarmSound.setArmed(engine.isRunning || meditation.isRunning)
         let extraDelay = LPFocusAlarmSound.isArmed ? Self.fallbackDelay : 0
         syncTask = Task { [weak self] in
             await previous?.value
@@ -301,9 +301,7 @@ final class FocusTimerCoordinator {
         guard delay > 0 else { return }
 
         let content = notificationContent(phase: state.phase)
-        let isBreak = state.phase != FocusPhaseKind.work.rawValue && state.phase != FocusActivityAttributes.meditationPhase
-        let fireIn = max(1, delay + (isBreak ? 0 : extraDelay))
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: fireIn, repeats: false)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay + extraDelay), repeats: false)
         try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
@@ -320,8 +318,7 @@ final class FocusTimerCoordinator {
         } else {
             content.title = "Break is over"
             content.body = "Ready for your next focus session?"
-            content.sound = .default
-            content.categoryIdentifier = "lp.break"
+            content.sound = LPFocusAlarmSound.notificationSound
         }
         return content
     }
@@ -338,8 +335,7 @@ private nonisolated final class FocusNotificationDelegate: NSObject, UNUserNotif
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         let id = notification.request.identifier
-        let isBreak = notification.request.content.categoryIdentifier == "lp.break"
-        if !isBreak, id.hasPrefix("lp.focus.finished") || id == "lp.mental.finished" {
+        if id.hasPrefix("lp.focus.finished") || id == "lp.mental.finished" {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { LPFocusAlarmSound.startAlarmLoop() }
                 completionHandler([.banner])

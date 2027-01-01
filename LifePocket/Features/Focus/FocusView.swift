@@ -171,7 +171,9 @@ struct FocusView: View {
     }
 
     private var status: String {
-        if engine.pendingWorkCompletion != nil { return "Session complete" }
+        if engine.pendingWorkCompletion != nil {
+            return engine.phase == .work ? "Session complete" : "Break complete"
+        }
         if engine.isRunning { return engine.phase == .work ? "Stay focused" : "Take a breather" }
         return engine.hasStarted ? "Paused" : "Ready"
     }

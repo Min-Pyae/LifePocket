@@ -13,15 +13,19 @@ struct FocusWorkCompletionOverlay: View {
     let onContinue: () -> Void
 
     init(nextPhase: FocusPhaseKind, onContinue: @escaping () -> Void) {
-        let breakTitle = switch nextPhase {
-        case .shortBreak: "short break"
-        case .longBreak: "long break"
-        case .work: "focus"
+        switch nextPhase {
+        case .work:
+            title = "Break is over"
+            message = "Ready for your next focus session?"
+            actionTitle = "Start focus"
+            color = LPColor.brand
+        case .shortBreak, .longBreak:
+            let breakTitle = nextPhase == .longBreak ? "long break" : "short break"
+            title = "Focus session complete"
+            message = "Nice work. Tap below when you're ready for your \(breakTitle)."
+            actionTitle = "Start \(breakTitle)"
+            color = LPColor.brand
         }
-        title = "Focus session complete"
-        message = "Nice work. Tap below when you're ready for your \(breakTitle)."
-        actionTitle = "Start \(breakTitle)"
-        color = LPColor.brand
         self.onContinue = onContinue
     }
 

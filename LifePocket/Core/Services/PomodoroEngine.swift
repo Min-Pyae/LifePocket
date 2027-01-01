@@ -23,7 +23,7 @@ final class PomodoroEngine {
     private(set) var totalSeconds: Int = 25 * 60
     /// Changes whenever the timer jumps (reset, skip, or a finished session).
     private(set) var transitionCount = 0
-    /// Set when a work block finishes until the user acknowledges it in the UI.
+    /// Next phase after a finished session, held until the user acknowledges it.
     private(set) var pendingWorkCompletion: FocusPhaseKind?
 
     /// Everything needed to pick a session back up after the app is closed.
@@ -218,6 +218,14 @@ final class PomodoroEngine {
             }
             load(next)
         case .shortBreak, .longBreak:
+            if !userSkipped {
+                stopTimer()
+                secondsRemaining = 0
+                pausedRemaining = 0
+                pendingWorkCompletion = .work
+                onStateChange?()
+                return
+            }
             load(.work)
         }
         onStateChange?()

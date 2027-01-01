@@ -50,7 +50,7 @@ struct MainTabView: View {
                 .tabItem { Label("Finance", systemImage: "dollarsign.circle") }
                 .tag(AppTab.money)
 
-            LifeHubView(meditation: meditation, showingMeditation: $showingMeditation)
+            LifeHubView(meditation: meditation, focus: focus, showingMeditation: $showingMeditation)
                 .tabItem { Label("Growth", systemImage: "leaf") }
                 .tag(AppTab.life)
         }
@@ -103,6 +103,7 @@ struct MainTabView: View {
         } else if let minutes = meditation.pendingCompletion {
             FocusWorkCompletionOverlay(meditationMinutes: minutes) {
                 LPHaptics.stopFocusEndPulses()
+                focus?.cancelMeditationAlertNotifications()
                 meditation.acknowledgeCompletion()
             }
             .transition(.opacity)
