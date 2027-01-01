@@ -8,10 +8,23 @@ import SwiftData
 
 struct TodoListView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
+    @Query(sort: \TodoItem.sortOrder) private var todos: [TodoItem]
+    @AppStorage("lp.todos.sort") private var sortRaw = TodoSort.manual.rawValue
     @State private var showingAdd = false
     @State private var editingItem: TodoItem?
     @State private var filter: TodoFilter = .all
+
+    private enum TodoSort: String, CaseIterable, Identifiable {
+        case manual = "My order"
+        case createdNewest = "Newest first"
+        case createdOldest = "Oldest first"
+        case priority = "Priority"
+        case dueDate = "Due date"
+        var id: String { rawValue }
+    }
+
+    private var sort: TodoSort { TodoSort(rawValue: sortRaw) ?? .manual }
+    private var canReorder: Bool { sort == .manual }
 
     enum TodoFilter: String, CaseIterable, Identifiable {
         case all, todo, inProgress, done
@@ -39,8 +52,32 @@ struct TodoListView: View {
     }
 
     private var filtered: [TodoItem] {
-        guard let status = filter.status else { return todos }
-        return todos.filter { $0.status == status }
+        let matches: [TodoItem] = {
+            guard let status = filter.status else { return todos }
+            return todos.filter { $0.status == status }
+        }()
+        switch sort {
+        case .manual:
+            return matches
+        case .createdNewest:
+            return matches.sorted { $0.createdAt > $1.createdAt }
+        case .createdOldest:
+            return matches.sorted { $0.createdAt < $1.createdAt }
+        case .priority:
+            return matches.sorted {
+                if $0.priorityRaw != $1.priorityRaw { return $0.priorityRaw > $1.priorityRaw }
+                return $0.sortOrder < $1.sortOrder
+            }
+        case .dueDate:
+            return matches.sorted {
+                switch ($0.dueDate, $1.dueDate) {
+                case let (l?, r?): return l < r
+                case (nil, _?): return false
+                case (_?, nil): return true
+                default: return $0.sortOrder < $1.sortOrder
+                }
+            }
+        }
     }
 
     var body: some View {
@@ -66,6 +103,7 @@ struct TodoListView: View {
                                 .listRowBackground(LPColor.card)
                         }
                         .onDelete(perform: delete)
+                        .onMove(perform: move)
                     }
                     .listStyle(.insetGrouped)
                     .contentMargins(.top, 12, for: .scrollContent)
@@ -76,7 +114,24 @@ struct TodoListView: View {
         }
         .lpScreenBackground(.embedded)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            if !todos.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Picker("Sort by", selection: $sortRaw) {
+                            ForEach(TodoSort.allCases) { option in
+                                Text(option.rawValue).tag(option.rawValue)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                    .accessibilityLabel("Sort tasks")
+                }
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if canReorder, !todos.isEmpty, !filtered.isEmpty {
+                    LPReorderToolbarButton()
+                }
                 Button { showingAdd = true } label: {
                     Image(systemName: "plus")
                 }
@@ -152,6 +207,13 @@ struct TodoListView: View {
         for index in offsets {
             context.delete(filtered[index])
         }
+        try? context.save()
+    }
+
+    private func move(from source: IndexSet, to destination: Int) {
+        guard canReorder else { return }
+        LPItemOrdering.applyMove(to: filtered, fromOffsets: source, toOffset: destination, order: \.sortOrder)
+        try? context.save()
     }
 }
 
@@ -393,6 +455,8 @@ struct TodoEditorSheet: View {
         target.dueDate = hasDueDate ? dueDate : nil
         target.status = status
         if item == nil {
+            let existing = (try? context.fetch(FetchDescriptor<TodoItem>())) ?? []
+            target.sortOrder = LPItemOrdering.nextSortOrder(among: existing, order: \.sortOrder)
             context.insert(target)
             onAdd(status)
         }

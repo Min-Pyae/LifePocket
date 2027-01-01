@@ -14,6 +14,7 @@ final class Goal {
     var targetDate: Date?
     /// Progress from 0 to 1, used only while the goal has no milestones.
     var manualProgress: Double
+    var sortOrder: Int = 0
     var createdAt: Date
     var completedAt: Date?
     @Relationship(deleteRule: .cascade, inverse: \GoalMilestone.goal)
@@ -43,6 +44,14 @@ final class Goal {
         let next = (milestones.map(\.sortOrder).max() ?? -1) + 1
         milestones.append(GoalMilestone(title: title, sortOrder: next))
         syncCompletion()
+    }
+
+    func reorderMilestones(fromOffsets: IndexSet, toOffset: Int) {
+        var ordered = sortedMilestones
+        LPItemOrdering.move(&ordered, fromOffsets: fromOffsets, toOffset: toOffset)
+        for (index, milestone) in ordered.enumerated() {
+            milestone.sortOrder = index
+        }
     }
 
     func toggle(_ milestone: GoalMilestone) {

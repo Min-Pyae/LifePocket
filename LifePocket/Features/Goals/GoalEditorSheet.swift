@@ -25,6 +25,8 @@ struct GoalEditorSheet: View {
     private let original: Draft
     @State private var draft: Draft
     @State private var confirmingDelete = false
+    @State private var showsTitleError = false
+    @FocusState private var titleFocused: Bool
 
     init(goal: Goal?, onDelete: (() -> Void)? = nil) {
         self.goal = goal
@@ -50,8 +52,17 @@ struct GoalEditorSheet: View {
             Form {
                 Section {
                     TextField("What do you want to achieve?", text: $draft.title)
+                        .focused($titleFocused)
+                        .onChange(of: draft.title) { _, _ in
+                            if !trimmed(draft.title).isEmpty { showsTitleError = false }
+                        }
                     TextField("Why it matters (optional)", text: $draft.details, axis: .vertical)
                         .lineLimit(2...6)
+                } footer: {
+                    if showsTitleError {
+                        Label("Required", systemImage: "exclamationmark.circle.fill")
+                            .foregroundStyle(.red)
+                    }
                 }
 
                 Section {
@@ -99,6 +110,7 @@ struct GoalEditorSheet: View {
                     }
                 }
             }
+            .animation(.smooth(duration: 0.2), value: showsTitleError)
             .scrollDismissesKeyboard(.interactively)
             .confirmationDialog("Delete this goal?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
@@ -114,7 +126,6 @@ struct GoalEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
-                        .disabled(trimmed(draft.title).isEmpty)
                 }
             }
             .lpAreaAccent(.goals)
@@ -150,7 +161,12 @@ struct GoalEditorSheet: View {
 
     private func save() {
         let title = trimmed(draft.title)
-        guard !title.isEmpty else { return }
+        guard !title.isEmpty else {
+            showsTitleError = true
+            titleFocused = true
+            AccessibilityNotification.Announcement("Required").post()
+            return
+        }
         let target = goal ?? Goal(title: title)
         target.title = title
         target.details = trimmed(draft.details)
@@ -158,6 +174,8 @@ struct GoalEditorSheet: View {
         target.targetDate = draft.hasTarget ? draft.targetDate : nil
         if goal == nil {
             addMilestone()
+            let existing = (try? context.fetch(FetchDescriptor<Goal>())) ?? []
+            target.sortOrder = LPItemOrdering.nextSortOrder(among: existing, order: \.sortOrder)
             context.insert(target)
             for milestone in draft.milestones { target.addMilestone(milestone) }
         }

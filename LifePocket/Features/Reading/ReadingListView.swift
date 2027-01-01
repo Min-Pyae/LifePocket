@@ -8,7 +8,7 @@ import SwiftData
 
 struct ReadingListView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \Book.createdAt, order: .reverse) private var books: [Book]
+    @Query(sort: \Book.sortOrder) private var books: [Book]
     @AppStorage("lp.reading.yearlyGoal") private var yearlyGoal = 12
 
     @State private var shelf: BookStatus?
@@ -19,12 +19,15 @@ struct ReadingListView: View {
     @State private var selectedBook: Book?
 
     private enum SortOrder: String, CaseIterable, Identifiable {
+        case manual = "My order"
         case recent = "Recently added"
         case title = "Title"
         case author = "Author"
         case rating = "Rating"
         var id: String { rawValue }
     }
+
+    private var canReorder: Bool { sort == .manual && search.isEmpty }
 
     private var tint: Color { LPArea.reading.accent }
     private var isOverview: Bool { shelf == nil && search.isEmpty }
@@ -45,10 +48,16 @@ struct ReadingListView: View {
             return [book.title, book.author, book.genre].contains { $0.localizedCaseInsensitiveContains(search) }
         }
         switch sort {
-        case .recent: return matches
-        case .title: return matches.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        case .author: return matches.sorted { $0.author.localizedStandardCompare($1.author) == .orderedAscending }
-        case .rating: return matches.sorted { $0.rating > $1.rating }
+        case .manual:
+            return matches.sorted { $0.sortOrder < $1.sortOrder }
+        case .recent:
+            return matches.sorted { $0.createdAt > $1.createdAt }
+        case .title:
+            return matches.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case .author:
+            return matches.sorted { $0.author.localizedStandardCompare($1.author) == .orderedAscending }
+        case .rating:
+            return matches.sorted { $0.rating > $1.rating }
         }
     }
 
@@ -68,13 +77,17 @@ struct ReadingListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .lpScreenBackground()
-        .lpPushedTitle("Reading List")
+        .lpPushedTitle("Bookshelf")
         .lpSkyNavigationBar()
         .searchable(text: $search, prompt: "Search title, author, or genre")
         .navigationDestination(item: $selectedBook) { BookDetailView(book: $0) }
         .toolbar {
             if !books.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if canReorder {
+                        LPReorderToolbarButton()
+                            .lpWallpaperText()
+                    }
                     Menu {
                         Picker("Sort by", selection: $sort) {
                             ForEach(SortOrder.allCases) { Text($0.rawValue).tag($0) }
@@ -85,11 +98,8 @@ struct ReadingListView: View {
                     .accessibilityLabel("Sort books")
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
-                Button { showingAdd = true } label: { Image(systemName: "plus").lpWallpaperText() }
-                    .accessibilityLabel("Add book")
-            }
         }
+        .lpFloatingAddButton(area: .reading, label: "Add book") { showingAdd = true }
         .sheet(isPresented: $showingAdd) {
             BookEditorSheet(book: nil, initialStatus: shelf ?? .wantToRead)
         }
@@ -144,7 +154,7 @@ struct ReadingListView: View {
                     .bareRow()
                 }
             } else {
-                LPSection(isOverview ? "Library" : (shelf?.label ?? "Results")) {
+                LPSection(isOverview ? "All books" : (shelf?.label ?? "Results")) {
                     ForEach(listed) { book in
                         Button { selectedBook = book } label: { BookRow(book: book) }
                             .listRowBackground(LPColor.card)
@@ -164,6 +174,7 @@ struct ReadingListView: View {
                                 }
                             }
                     }
+                    .onMove(perform: moveBooks)
                 }
             }
         }
@@ -275,6 +286,12 @@ struct ReadingListView: View {
     private func move(_ book: Book, to status: BookStatus) {
         withAnimation(.smooth) { book.status = status }
         if status == .finished { LPHaptics.success() } else { LPHaptics.lightTap() }
+        try? context.save()
+    }
+
+    private func moveBooks(from source: IndexSet, to destination: Int) {
+        guard canReorder else { return }
+        LPItemOrdering.applyMove(to: listed, fromOffsets: source, toOffset: destination, order: \.sortOrder)
         try? context.save()
     }
 }

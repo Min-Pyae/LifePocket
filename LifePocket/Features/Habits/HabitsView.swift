@@ -38,6 +38,7 @@ struct HabitsView: View {
                                 .listRowBackground(LPColor.card)
                         }
                         .onDelete(perform: delete)
+                        .onMove(perform: move)
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -50,7 +51,10 @@ struct HabitsView: View {
             HabitDetailView(habit: habit)
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if !habits.isEmpty {
+                    LPReorderToolbarButton()
+                }
                 Button { showingAdd = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Add habit")
             }
@@ -62,9 +66,20 @@ struct HabitsView: View {
     }
 
     private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            context.delete(habits[index])
+        var remaining = habits
+        for index in offsets.sorted(by: >) {
+            context.delete(remaining[index])
+            remaining.remove(at: index)
         }
+        for (index, habit) in remaining.enumerated() {
+            habit.sortOrder = index
+        }
+        try? context.save()
+    }
+
+    private func move(from source: IndexSet, to destination: Int) {
+        LPItemOrdering.applyMove(to: habits, fromOffsets: source, toOffset: destination, order: \.sortOrder)
+        try? context.save()
     }
 }
 

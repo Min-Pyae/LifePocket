@@ -28,14 +28,14 @@ struct LifeHubView: View {
                     hubLink(index: 1, destination: ReadingListView()) {
                         HubRow(
                             area: .reading,
-                            title: "Reading List",
+                            title: "Bookshelf",
                             subtitle: "Books, progress, and yearly goals",
                             symbol: "books.vertical"
                         )
                     }
                 }
 
-                LPSection("Mental") {
+                LPSection("Mindfulness") {
                     // Driven by state so a notification or Live Activity can open this screen.
                     Button { showingMeditation = true } label: {
                         HStack {

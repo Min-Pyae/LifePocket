@@ -16,27 +16,38 @@ enum SampleData {
         habits.forEach { context.insert($0) }
         habits[0].toggle(on: Date())
 
-        context.insert(TodoItem(title: "Plan the week", priority: .high))
+        let todoA = TodoItem(title: "Plan the week", priority: .high)
+        todoA.sortOrder = 0
+        context.insert(todoA)
         let started = TodoItem(title: "Reply to messages", priority: .medium, dueDate: Date())
         started.status = .inProgress
+        started.sortOrder = 1
         context.insert(started)
 
         let done = TodoItem(title: "Water the plants", priority: .low)
         done.isCompleted = true
         done.completedAt = Date()
+        done.sortOrder = 2
         context.insert(done)
 
-        context.insert(Note(title: "Ideas", body: "Ship small wins every day.", pinned: true))
+        let note = Note(title: "Ideas", body: "Ship small wins every day.", pinned: true)
+        note.sortOrder = 0
+        context.insert(note)
         context.insert(JournalEntry(title: "A calm start", body: "Went for a walk before work and felt much clearer.", mood: .good))
 
         let dune = Book(title: "Dune", author: "Frank Herbert", genre: "Sci-Fi", totalPages: 412, coverIndex: 4)
+        dune.sortOrder = 0
         dune.updateProgress(to: 180)
         context.insert(dune)
         let circe = Book(title: "Circe", author: "Madeline Miller", genre: "Fantasy", totalPages: 393, coverIndex: 0)
+        circe.sortOrder = 1
         circe.updateProgress(to: 90)
         context.insert(circe)
-        context.insert(Book(title: "Educated", author: "Tara Westover", genre: "Biography", totalPages: 334, coverIndex: 1))
+        let educated = Book(title: "Educated", author: "Tara Westover", genre: "Biography", totalPages: 334, coverIndex: 1)
+        educated.sortOrder = 2
+        context.insert(educated)
         let finished = Book(title: "Atomic Habits", author: "James Clear", genre: "Self-Help", totalPages: 320, coverIndex: 3)
+        finished.sortOrder = 3
         finished.status = .finished
         finished.rating = 5
         context.insert(finished)

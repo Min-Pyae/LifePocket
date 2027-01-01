@@ -198,7 +198,11 @@ struct BookEditorSheet: View {
             target.startedAt = min(draft.startedAt, target.finishedAt ?? draft.startedAt)
         }
 
-        if book == nil { context.insert(target) }
+        if book == nil {
+            let existing = (try? context.fetch(FetchDescriptor<Book>())) ?? []
+            target.sortOrder = LPItemOrdering.nextSortOrder(among: existing, order: \.sortOrder)
+            context.insert(target)
+        }
         try? context.save()
         dismiss()
     }

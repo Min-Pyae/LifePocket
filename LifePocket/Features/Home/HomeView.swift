@@ -11,7 +11,7 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(PreferencesStorageKey.appearanceMode) private var appearanceRaw = LPAppearanceMode.initial.rawValue
 
-    @Query(sort: \TodoItem.createdAt, order: .reverse) private var todos: [TodoItem]
+    @Query(sort: \TodoItem.sortOrder) private var todos: [TodoItem]
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
     @Query(sort: \FocusSession.startedAt, order: .reverse) private var focusSessions: [FocusSession]
     @Query(sort: \FinanceEntry.date, order: .reverse) private var finance: [FinanceEntry]

@@ -8,16 +8,48 @@ import SwiftData
 
 struct GoalsView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \Goal.createdAt, order: .reverse) private var goals: [Goal]
+    @Query(sort: \Goal.sortOrder) private var goals: [Goal]
+    @AppStorage("lp.goals.sort") private var sortRaw = GoalSort.manual.rawValue
     @State private var showingAdd = false
     @State private var selectedGoal: Goal?
 
+    private enum GoalSort: String, CaseIterable, Identifiable {
+        case manual = "My order"
+        case targetDate = "Target date"
+        case createdNewest = "Newest first"
+        case title = "Title"
+        var id: String { rawValue }
+    }
+
+    private var sort: GoalSort { GoalSort(rawValue: sortRaw) ?? .manual }
+    private var canReorder: Bool { sort == .manual }
+
+    private func sorted(_ subset: [Goal]) -> [Goal] {
+        switch sort {
+        case .manual:
+            return subset
+        case .targetDate:
+            return subset.sorted { ($0.targetDate ?? .distantFuture) < ($1.targetDate ?? .distantFuture) }
+        case .createdNewest:
+            return subset.sorted { $0.createdAt > $1.createdAt }
+        case .title:
+            return subset.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        }
+    }
+
     private var active: [Goal] {
-        goals.filter { !$0.isCompleted }.sorted { ($0.targetDate ?? .distantFuture) < ($1.targetDate ?? .distantFuture) }
+        sorted(goals.filter { !$0.isCompleted })
     }
 
     private var completed: [Goal] {
-        goals.filter(\.isCompleted).sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
+        switch sort {
+        case .manual:
+            return goals.filter(\.isCompleted)
+        case .targetDate, .title:
+            return sorted(goals.filter(\.isCompleted))
+        case .createdNewest:
+            return goals.filter(\.isCompleted).sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
+        }
     }
 
     var body: some View {
@@ -31,8 +63,8 @@ struct GoalsView: View {
                 )
             } else {
                 List {
-                    section("In progress", goals: active)
-                    section("Completed", goals: completed)
+                    section("In progress", goals: active, activeSection: true)
+                    section("Completed", goals: completed, activeSection: false)
                 }
                 .listStyle(.insetGrouped)
                 .lpListSurface()
@@ -44,17 +76,33 @@ struct GoalsView: View {
         .lpSkyNavigationBar()
         .navigationDestination(item: $selectedGoal) { GoalDetailView(goal: $0) }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { showingAdd = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Add goal")
+            if !goals.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Picker("Sort by", selection: $sortRaw) {
+                            ForEach(GoalSort.allCases) { option in
+                                Text(option.rawValue).tag(option.rawValue)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                    .accessibilityLabel("Sort goals")
+                }
+            }
+            if canReorder, !goals.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    LPReorderToolbarButton()
+                }
             }
         }
+        .lpFloatingAddButton(area: .goals, label: "Add goal") { showingAdd = true }
         .sheet(isPresented: $showingAdd) { GoalEditorSheet(goal: nil) }
         .lpAreaAccent(.goals)
     }
 
     @ViewBuilder
-    private func section(_ title: String, goals: [Goal]) -> some View {
+    private func section(_ title: String, goals: [Goal], activeSection: Bool) -> some View {
         if !goals.isEmpty {
             LPSection(title) {
                 ForEach(goals) { goal in
@@ -69,8 +117,40 @@ struct GoalsView: View {
                         }
                         .listRowBackground(LPColor.card)
                 }
+                .onMove { source, destination in
+                    moveGoals(
+                        activeSection: activeSection,
+                        sectionGoals: goals,
+                        from: source,
+                        to: destination
+                    )
+                }
             }
         }
+    }
+
+    private func moveGoals(
+        activeSection: Bool,
+        sectionGoals: [Goal],
+        from source: IndexSet,
+        to destination: Int
+    ) {
+        guard canReorder else { return }
+        var reordered = sectionGoals
+        LPItemOrdering.move(&reordered, fromOffsets: source, toOffset: destination)
+        let active: [Goal]
+        let completed: [Goal]
+        if activeSection {
+            active = reordered
+            completed = goals.filter(\.isCompleted).sorted { $0.sortOrder < $1.sortOrder }
+        } else {
+            active = goals.filter { !$0.isCompleted }.sorted { $0.sortOrder < $1.sortOrder }
+            completed = reordered
+        }
+        for (index, goal) in (active + completed).enumerated() {
+            goal.sortOrder = index
+        }
+        try? context.save()
     }
 }
 

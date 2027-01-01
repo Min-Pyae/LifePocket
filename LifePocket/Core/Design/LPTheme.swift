@@ -64,7 +64,7 @@ enum LPArea: String, CaseIterable, Identifiable {
         case .life: "Growth"
         case .journal: "Journal"
         case .notes: "Notes"
-        case .reading: "Reading List"
+        case .reading: "Bookshelf"
         case .money: "Finance"
         case .mental: "Meditation"
         case .goals: "Goals"
@@ -225,6 +225,63 @@ extension View {
 }
 
 // MARK: - Shared UI
+
+/// Circular add control floated above the tab bar, trailing edge (same placement as Focus).
+struct LPFloatingAddButton: View {
+    let color: Color
+    let accessibilityLabel: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            LPHaptics.lightTap()
+            action()
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(LPColor.card)
+                .frame(width: 52, height: 52)
+                .background(color, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.lpPressable)
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+extension View {
+    func lpFloatingAddButton(color: Color, label: String, action: @escaping () -> Void) -> some View {
+        safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
+            LPFloatingAddButton(color: color, accessibilityLabel: label, action: action)
+                .padding(.trailing, 20)
+                .padding(.bottom, 12)
+        }
+    }
+
+    func lpFloatingAddButton(area: LPArea, label: String, action: @escaping () -> Void) -> some View {
+        lpFloatingAddButton(color: area.accent, label: label, action: action)
+    }
+}
+
+/// Toggles list edit mode for drag-to-reorder. Use on the trailing end of the toolbar.
+struct LPReorderToolbarButton: View {
+    @Environment(\.editMode) private var editMode
+
+    private var isActive: Bool { editMode?.wrappedValue == .active }
+
+    var body: some View {
+        Button {
+            LPHaptics.lightTap()
+            withAnimation(.smooth) {
+                editMode?.wrappedValue = isActive ? .inactive : .active
+            }
+        } label: {
+            Image(systemName: isActive ? "checkmark" : "pencil")
+        }
+        .accessibilityLabel(isActive ? "Done reordering" : "Reorder items")
+    }
+}
 
 struct LPEmptyState: View {
     let symbol: String

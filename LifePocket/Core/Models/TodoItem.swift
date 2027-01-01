@@ -55,6 +55,7 @@ final class TodoItem {
     var isInProgress: Bool = false
     var priorityRaw: Int
     var dueDate: Date?
+    var sortOrder: Int = 0
     var createdAt: Date
     var completedAt: Date?
 

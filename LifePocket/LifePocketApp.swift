@@ -22,6 +22,7 @@ struct LifePocketApp: App {
             fatalError("Could not initialize storage: \(error)")
         }
         StarterContent.seedIfFirstLaunch(into: container.mainContext)
+        SortOrderBackfill.runIfNeeded(in: container.mainContext)
         _focus = State(initialValue: FocusTimerCoordinator(context: container.mainContext))
     }
 

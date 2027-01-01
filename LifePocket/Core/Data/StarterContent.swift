@@ -35,7 +35,7 @@ enum StarterContent {
         let now = Date()
         for (index, task) in tasks.enumerated() {
             let item = TodoItem(title: task.0, priority: task.1)
-            // Tasks are listed newest first.
+            item.sortOrder = index
             item.createdAt = now.addingTimeInterval(-Double(index))
             context.insert(item)
         }

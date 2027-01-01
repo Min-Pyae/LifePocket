@@ -8,7 +8,7 @@ import SwiftData
 
 struct AffirmationsView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \Affirmation.createdAt) private var affirmations: [Affirmation]
+    @Query(sort: \Affirmation.sortOrder) private var affirmations: [Affirmation]
     @AppStorage("lp.affirmations.includeBuiltIn") private var includeBuiltIn = true
 
     @State private var offset = 0
@@ -52,7 +52,7 @@ struct AffirmationsView: View {
                     }
                     .listRowBackground(LPColor.card)
                 } else {
-                    ForEach(affirmations.reversed()) { item in
+                    ForEach(affirmations) { item in
                         Button {
                             editor = EditorTarget(affirmation: item)
                         } label: {
@@ -79,6 +79,8 @@ struct AffirmationsView: View {
                         }
                         .listRowBackground(LPColor.card)
                     }
+                    .onDelete(perform: deleteAffirmations)
+                    .onMove(perform: moveAffirmations)
                 }
             }
 
@@ -98,10 +100,14 @@ struct AffirmationsView: View {
         .lpPushedTitle("Affirmations")
         .lpSkyNavigationBar()
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { editor = EditorTarget(affirmation: nil) } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Add affirmation")
+            if !affirmations.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    LPReorderToolbarButton()
+                }
             }
+        }
+        .lpFloatingAddButton(area: .affirmations, label: "Add affirmation") {
+            editor = EditorTarget(affirmation: nil)
         }
         .sheet(item: $editor) { target in
             AffirmationEditorSheet(affirmation: target.affirmation) { saved in
@@ -109,6 +115,20 @@ struct AffirmationsView: View {
             }
         }
         .lpAreaAccent(.affirmations)
+    }
+
+    private func deleteAffirmations(at offsets: IndexSet) {
+        for index in offsets {
+            let item = affirmations[index]
+            if pinned == item.text { pinned = nil }
+            context.delete(item)
+        }
+        try? context.save()
+    }
+
+    private func moveAffirmations(from source: IndexSet, to destination: Int) {
+        LPItemOrdering.applyMove(to: affirmations, fromOffsets: source, toOffset: destination, order: \.sortOrder)
+        try? context.save()
     }
 
     private var dailyCard: some View {
@@ -209,7 +229,10 @@ private struct AffirmationEditorSheet: View {
                         if let affirmation {
                             affirmation.text = trimmed
                         } else {
-                            context.insert(Affirmation(text: trimmed))
+                            let existing = (try? context.fetch(FetchDescriptor<Affirmation>())) ?? []
+                            let item = Affirmation(text: trimmed)
+                            item.sortOrder = LPItemOrdering.nextSortOrder(among: existing, order: \.sortOrder)
+                            context.insert(item)
                         }
                         try? context.save()
                         onSave(trimmed)

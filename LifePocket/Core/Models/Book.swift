@@ -41,6 +41,7 @@ final class Book {
     var rating: Int
     var notes: String
     var coverIndex: Int
+    var sortOrder: Int = 0
     var createdAt: Date
     var startedAt: Date?
     var finishedAt: Date?

@@ -11,6 +11,7 @@ final class Note {
     var title: String
     var body: String
     var pinned: Bool
+    var sortOrder: Int = 0
     var createdAt: Date
     var updatedAt: Date
 

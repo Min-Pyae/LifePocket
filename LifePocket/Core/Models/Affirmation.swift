@@ -9,6 +9,7 @@ import SwiftData
 @Model
 final class Affirmation {
     var text: String
+    var sortOrder: Int = 0
     var createdAt: Date
 
     init(text: String) {

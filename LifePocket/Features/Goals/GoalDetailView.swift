@@ -87,6 +87,9 @@ struct GoalDetailView: View {
                     milestoneRow(milestone)
                         .listRowBackground(LPColor.card)
                 }
+                .onMove { source, destination in
+                    update { goal.reorderMilestones(fromOffsets: source, toOffset: destination) }
+                }
                 HStack(spacing: 12) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title3)
@@ -112,8 +115,11 @@ struct GoalDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .lpSkyNavigationBar()
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Edit") { showingEditor = true }
+                if !goal.milestones.isEmpty {
+                    LPReorderToolbarButton()
+                }
             }
         }
         .sheet(isPresented: $showingEditor, onDismiss: {
